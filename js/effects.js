@@ -66,6 +66,14 @@ const FX = [
    how:['胶片模拟或 LUT：暗部略抬、高光柔和、偏一点暖、加颗粒和暗角','Film simulation or LUT: lifted blacks, soft highlights, a little warmth, grain and vignette']},
   {id:'flare', grp:0, cam:[-16, 9, 62], look:[0, 3, 0], cat:'light', zh:'眩光', en:'Lens flare', lens:3, f:55, s:3, N:5.6, t:1/500, fx:'flare',
    how:['让太阳在画面边缘，选镀膜少的老镜头：光在镜片之间来回反射，沿一条线出现光斑','Put the sun at the frame edge and use a lightly coated lens: light bounces between elements and leaves ghosts along a line']},
+  {id:'haze', grp:3, cam:[-16, 7, 26], look:[-27, 1, 0], cat:'light', zh:'发闷', en:'Hazy and flat', lens:0, f:85, s:3, N:5.6, t:1/250, fx:'haze',
+   how:['雾霾天、顺光大平光、镜头前组有指纹：空气和镜片散开的光给整张图铺一层灰，黑位抬起，对比和饱和都掉（3D 里远处蒙上雾）','Haze, flat front light or a smudged front element: light scattered by the air and the glass lays a gray veil over the frame, lifting blacks and draining contrast and color (the 3D view fogs up in the distance)']},
+  {id:'dehaze', grp:3, cam:[-16, 7, 26], look:[-27, 1, 0], cat:'light', zh:'去雾', en:'Dehaze', lens:0, f:85, s:3, N:5.6, t:1/250, fx:'dehaze',
+   how:['后期「去雾」+10 到 +20：估出那层灰有多厚再减掉（左原片、右去雾后）；加太多天空发黑、边缘出光晕','Dehaze +10 to +20 in post: estimate how thick the veil is and subtract it (original left, dehazed right); too much darkens the sky and leaves halos on edges']},
+  {id:'cpl', grp:3, cam:[-18, 4, 9], look:[-11, 0, 0], cat:'light', zh:'偏振镜', en:'Polarizer', lens:0, f:85, s:3, N:5.6, t:1/125, fx:'cpl',
+   how:['镜头前加圆偏振镜（CPL），边看边转到天空最暗：和太阳成 90° 的天空压得最深，树叶和水面的反光也去掉，颜色更浓；会吃掉 1–2 档光','Screw on a circular polarizer (CPL) and turn it until the sky is darkest: sky 90° from the sun deepens most, glare on leaves and water drops away, colors get richer; costs 1–2 stops of light']},
+  {id:'ettr', grp:3, cat:'light', zh:'向右曝光', en:'Expose to the right', lens:0, f:85, s:3, N:2, t:1/60, dark:4, nf:.5, fx:'ettr',
+   how:['暗光下只要高光不溢出，宁可多曝 +0.7 到 +1 档（放慢快门或开大光圈，不是提 ISO），后期再压回：左边按正常曝光拍、后期提亮，暗部噪点多；右边向右曝光，暗部干净','In dim light, as long as highlights do not clip, give +0.7 to +1 EV more light (slower shutter or wider aperture, not more ISO) and pull it back in post: left was shot normally and brightened later, with noisy shadows; right was exposed to the right, with clean shadows']},
   {id:'fisheye', cat:'persp', zh:'鱼眼', en:'Fisheye', lens:3, f:40, s:3, N:5.6, t:1/250, fx:'fisheye',
    how:['鱼眼镜头 180° 视角：直线向外弯，越靠边越弯；水平线过中心才是直的','Fisheye lens, 180° view: straight lines bow outward, more toward the edges; a horizon through the center stays straight']},
   {id:'grid', cat:'persp', zh:'三分法构图', en:'Rule of thirds', lens:0, f:85, s:3, N:2.8, t:1/250, fx:'grid',
@@ -76,7 +84,7 @@ const FX = [
    how:['三脚架，手机自动连拍几分钟（每张 15 s 左右），对齐星点叠加，地景单独处理：星星是点不是线','On a tripod the phone shoots for minutes (≈15 s each), aligns the stars and stacks them, treats the foreground separately: stars stay points, not trails']},
 ];
 
-const FX_GRP = [['光线', 'Light'], ['影调', 'Tone'], ['色彩', 'Color']];
+const FX_GRP = [['光线', 'Light'], ['影调', 'Tone'], ['色彩', 'Color'], ['通透', 'Clarity']];
 const fxEn = () => typeof getLang === 'function' && getLang() === 'en';
 let fxCur = null, fxAnim = null, fxT0 = 0;
 
@@ -85,7 +93,7 @@ function renderFx() {
   if (!el || !s || !s.fx) return;
   const en = fxEn(), list = FX.filter(p => p.cat === s.fx);
   const btn = p => `<button type="button" data-fx="${p.id}" aria-pressed="${fxCur === p.id}">${en ? p.en : p.zh}</button>`;
-  /* 效果多的一步（第 39 步 12 个）按 grp 分成几组，每组一行小标题，手机抽屉里不至于一大片按钮 */
+  /* 效果多的一步（第 39 步 16 个）按 grp 分成几组，每组一行小标题，手机抽屉里不至于一大片按钮 */
   const rows = list.some(p => p.grp != null)
     ? FX_GRP.map((g, i) => `<p class="fxgrp">${g[en ? 1 : 0]}</p><div class="row fxbtns">${list.filter(p => p.grp === i).map(btn).join('')}</div>`).join('')
     : `<div class="row fxbtns">${list.map(btn).join('')}</div>`;
@@ -373,7 +381,33 @@ drawVF = function (t) {
   else if (fx === 'stack' && !st.stackDone) {                     // 扫描中：画面上标出当前清楚的那一层
     vg.fillStyle = 'rgba(79,216,232,.85)'; vg.fillRect(0, HH - 4, W * Math.min(1, e / 2.6), 4);
   }
+  else if (fx === 'haze' || fx === 'dehaze') {                    // 散射光是均匀的一层：黑位抬起、对比和饱和掉
+    refilter('contrast(.62) saturate(.7) brightness(1.04)'); tint('#c9d3dd', .26, 'screen');
+    if (fx === 'dehaze') { fxHalf(cx, 'contrast(1.12) saturate(1.12)'); fxSplit(fxEn() ? ['Original', 'Dehazed'] : ['原片', '去雾后']); }
+  }
+  else if (fx === 'cpl') {                                        // 偏蓝的天空压深，越往上越明显；转到 90° 又变回来（马吕斯定律 cos²）
+    refilter('saturate(1.22) contrast(1.06)');
+    const s = .5 + .5 * Math.cos(2 * CPLW * e), im = vg.getImageData(0, 0, W, HH), d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const k = s * Math.min(1, Math.max(0, (d[i + 2] - d[i] - 40) / 110)) * (1 - .5 * i / 4 / W / HH);
+      d[i] *= 1 - .5 * k; d[i + 1] *= 1 - .38 * k; d[i + 2] *= 1 - .12 * k;
+    }
+    vg.putImageData(im, 0, 0);
+  }
+  else if (fx === 'ettr') {                                       // 左半边：曝光不足、后期提亮，暗部噪声跟着放大
+    vg.save(); vg.beginPath(); vg.rect(0, 0, cx, HH); vg.clip();
+    vg.globalCompositeOperation = 'overlay'; vg.globalAlpha = .45; vg.drawImage(noise, -Math.random() * W, -Math.random() * HH);
+    vg.restore();
+    fxSplit(fxEn() ? ['Normal, brightened', 'ETTR, pulled back'] : ['正常曝光后提亮', '向右曝光后压回']);
+  }
 };
+/* 左右对比：fxHalf 把 fxTmp（原图）按 filter 画到 x0 右边；fxSplit 画分界线和两个角标 */
+const fxHalf = (x0, f) => { vg.save(); vg.beginPath(); vg.rect(x0, 0, W - x0, HH); vg.clip(); vg.filter = f; vg.drawImage(fxTmp, 0, 0); vg.filter = 'none'; vg.restore(); };
+const fxSplit = ([a, b]) => {
+  vg.fillStyle = 'rgba(255,255,255,.85)'; vg.fillRect(W / 2 - .5, 0, 1, HH); vg.font = '11px system-ui, sans-serif';
+  [[a, 6], [b, W / 2 + 6]].forEach(([s, x]) => { vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(x, 6, vg.measureText(s).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(s, x + 4, 18); });
+};
+const CPLW = .6;   // 偏振镜转速 rad/s，3D 和取景器共用
 
 /* ---------- 第三批：闪光（cat flash）和视频（cat video） ---------- */
 FX.push(
@@ -422,7 +456,21 @@ label(shutG, '旋转快门', V(-.38, 3.1, 1.2));
 const ndDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .12, 48), new THREE.MeshStandardMaterial({color: 0x15171b, transparent: true, opacity: .72, roughness: .2, metalness: .3}));
 ndDisc.rotation.z = Math.PI / 2; ndDisc.position.set(-8.95, 0, 0); ndG.add(ndDisc);
 label(ndG, 'ND 减光镜', V(-8.95, 2.7, 0));
-flashG.visible = shutG.visible = ndG.visible = false;
+/* 偏振镜：比 ND 浅的灰玻璃，一道白刻线看得出在转；雾：人和背景之间几层半透明的散射光 */
+const cplG = new THREE.Group(), cplSpin = new THREE.Group(), hazeG = new THREE.Group(); macro.add(cplG, hazeG); cplG.add(cplSpin);
+cplSpin.position.set(-8.95, 0, 0);
+const cplDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .12, 48), new THREE.MeshStandardMaterial({color: 0x8a96a8, transparent: true, opacity: .5, roughness: .15, metalness: .4}));
+cplDisc.rotation.z = Math.PI / 2; cplSpin.add(cplDisc);
+const cplRing = new THREE.Mesh(new THREE.TorusGeometry(2.25, .12, 12, 64), new THREE.MeshStandardMaterial({color: 0xc4ccd8, metalness: .7, roughness: .3}));
+cplRing.rotation.y = Math.PI / 2; cplSpin.add(cplRing);
+const cplMark = new THREE.Mesh(new THREE.BoxGeometry(.04, 1, .12), new THREE.MeshBasicMaterial({color: 0xffffff}));
+cplMark.position.set(-.08, 1.55, 0); cplSpin.add(cplMark);
+label(cplG, '偏振镜', V(-8.95, 2.7, 0));
+const hazeCv = mkCanvas(64, 64), hazeCtx = hazeCv.getContext('2d'), hazeGrad = hazeCtx.createRadialGradient(32, 32, 4, 32, 32, 32);
+hazeGrad.addColorStop(0, '#fff'); hazeGrad.addColorStop(1, 'rgba(255,255,255,0)'); hazeCtx.fillStyle = hazeGrad; hazeCtx.fillRect(0, 0, 64, 64);   // 边缘渐隐，看着像雾不像玻璃
+const hazeMat = new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(hazeCv), color: 0xd8e0e8, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide});
+[1.6, 2.4, 4, 6].forEach(d => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4 * K, 4.27 * K), hazeMat); m.rotation.y = Math.PI / 2; m.position.x = sx(d); m.raycast = () => {}; hazeG.add(m); });
+flashG.visible = shutG.visible = ndG.visible = cplG.visible = hazeG.visible = false;
 let discAng = -1;
 const VFPS = {v30: [30, 1], vnd: [30, 1], vlog: [30, 1], vlut: [30, 1], v120: [120, 4]};   // 拍摄帧率、慢放倍数（按 30p 播；快门档位是 1/60、1/250…，配 30p、120p 正好 180°）
 const FLASH = {fill: 1, direct: 1, slowsync: 1, front: 1, rear: 1, hss: 1};
@@ -430,7 +478,7 @@ const FLASH = {fill: 1, direct: 1, slowsync: 1, front: 1, rear: 1, hss: 1};
 const flashAt = (fx, ph) => fx === 'hss' ? ph > .1 && ph < 1.3 && ph % .08 < .03 ? 0 : -1 : ph - (fx === 'rear' ? 1.3 : .1);
 
 /* 闪光灯、快门盘在各自那一步一直摆着（导语里的关键词点了要找得到）；ND 镜只在没选效果或选了「加 ND64」时装上 */
-const fxVis = () => { const c = (STEPS[step] || {}).fx, fx = st.fx; flashG.visible = c === 'flash'; shutG.visible = c === 'video'; ndG.visible = c === 'video' && (!fx || fx === 'vnd'); };
+const fxVis = () => { const c = (STEPS[step] || {}).fx, fx = st.fx; flashG.visible = c === 'flash'; shutG.visible = c === 'video'; ndG.visible = c === 'video' && (!fx || fx === 'vnd'); cplG.visible = fx === 'cpl'; hazeG.visible = fx === 'haze' || fx === 'dehaze'; };
 const fxStep0 = fxStep;
 fxStep = function (s) { fxStep0(s); fxVis(); };
 const fx3dReset0 = fx3dReset;
@@ -440,6 +488,7 @@ fxFrame = function (t, dt) {
   fxFrame0(t, dt);
   const fx = st.fx, e = Math.max(0, performance.now() / 1000 - fxT0);
   fxVis();
+  if (cplG.visible) cplSpin.rotation.x = CPLW * e;
   if (FLASH[fx]) {
     const a = flashAt(fx, e % 2), on = a >= 0 && a < .35, k = on ? a / .35 : 1;
     flashLight.intensity = on ? 9 * (1 - k) ** 2 : 0;
