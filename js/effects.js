@@ -44,6 +44,10 @@ const FX = [
    how:['50mm f/1.2，镜头贴近前景的叶子，对焦后面的主体：前景化成一层柔和的色块','50mm f/1.2 right up to the leaves, focused on the subject behind: the foreground melts into a soft wash']},
   {id:'stack', cam:[-4, 7, 26], look:[-26, 0, 0], cat:'dof', zh:'景深合成', en:'Focus stacking', lens:6, f:90, s:1.2, N:4, t:1/250, fx:'stack',
    how:['三脚架，焦点从近到远拍一串（3D 里对焦平面在扫），每层取最清楚的合成：大光圈也能前后全清楚','On a tripod, shoot a series focused near to far (the 3D focal plane sweeps), keep the sharpest of each layer: everything sharp even at a wide aperture']},
+  {id:'nervous', cat:'dof', zh:'二线性焦外', en:'Nervous bokeh', lens:7, f:135, s:3, N:1.8, t:1/250, fx:'nervous',
+   how:['球差欠校正的镜头，焦后光斑外圈亮、中间暗，背景里的细线被画成两条，看着「躁」（左）；校正好或略过校正的镜头光斑中间亮、边缘柔，背景化得开（右）。拍的时候换个没有细枝条的背景，或让背景再远一点','With undercorrected spherical aberration, background bokeh has bright rims and dim centers and thin lines turn into double lines that look busy (left); a well-corrected or slightly overcorrected lens gives bright centers and soft edges, so the background melts (right). When shooting, pick a background without fine branches or push it farther away']},
+  {id:'onion', cat:'dof', zh:'洋葱圈', en:'Onion-ring bokeh', lens:7, f:135, s:3, N:1.8, t:1/250, fx:'onion',
+   how:['非球面镜片表面留下的细微起伏，让大光斑里出现一圈圈同心纹，像洋葱切面；收小光圈光斑变小、纹路跟着缩小但不会消失，关键看非球面的加工精度（Sony XA 标称面精度 0.01 µm）','Tiny ripples left on aspherical surfaces put concentric rings inside large bokeh discs, like a sliced onion; stopping down shrinks the discs and the rings with them but does not remove them; it comes down to how precisely the asphere is made (Sony quotes 0.01 µm surface precision for XA elements)']},
   {id:'paint', cam:[-12, 1.6, 6], look:[-19, 0.6, 0], cat:'motion', zh:'光绘', en:'Light painting', lens:3, f:50, s:3, N:8, t:1/4, dark:9, fx:'paint',
    how:['暗处 B 门曝光 10–30 s，拿灯在主体前画：光走过的路都留在照片里，人穿深色衣服不会留影','Bulb exposure of 10–30 s in the dark, draw with a light in front of the subject: its whole path stays in the photo, a person in dark clothes leaves no trace']},
   {id:'lapse', cam:[-36, 14, 130], look:[-24, 10, 0], cat:'motion', zh:'延时摄影', en:'Time-lapse', lens:3, f:50, s:3, N:8, t:1/250, fx:'lapse',
@@ -400,6 +404,21 @@ drawVF = function (t) {
     vg.restore();
     fxSplit(fxEn() ? ['Normal, brightened', 'ETTR, pulled back'] : ['正常曝光后提亮', '向右曝光后压回']);
   }
+  else if (fx === 'nervous') {                                    // 背景里几根细树枝：左半边按环形点扩散（光斑亮边）糊开，一根线变两根；右半边按柔和的点扩散糊开
+    brG.clearRect(0, 0, W, HH); brG.strokeStyle = '#2a2018'; brG.lineWidth = 1.6; brG.lineCap = 'round';
+    BRANCH.forEach(l => { brG.beginPath(); l.forEach(([x, y], i) => i ? brG.lineTo(x * W, y * HH) : brG.moveTo(x * W, y * HH)); brG.stroke(); });
+    const d = Math.max(2.5, st.coc[2] * PX * .35), p = img(st.f, 3) / 3 * PX;
+    br2G.clearRect(0, 0, W, HH);
+    br2G.save(); br2G.beginPath(); br2G.rect(0, 0, cx, HH); br2G.clip(); br2G.globalAlpha = .05;
+    for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI; br2G.drawImage(brCv, d * Math.cos(a), d * Math.sin(a)); }
+    br2G.restore();
+    br2G.save(); br2G.beginPath(); br2G.rect(cx, 0, W - cx, HH); br2G.clip(); br2G.filter = `blur(${(d * .45).toFixed(1)}px)`; br2G.drawImage(brCv, 0, 0); br2G.restore();
+    br2G.globalCompositeOperation = 'destination-out';            // 树枝在主体后面：把人挖掉
+    br2G.beginPath(); br2G.arc(cx, cy - .12 * p, .085 * p, 0, 7); br2G.fill(); br2G.fillRect(cx - .105 * p, cy - .05 * p, .21 * p, .3 * p);
+    br2G.globalCompositeOperation = 'source-over';
+    vg.drawImage(br2Cv, 0, 0);
+    fxSplit(fxEn() ? ['Nervous: bright rims', 'Smooth: bright centers'] : ['二线性：光斑亮边', '柔和：光斑亮心']);
+  }
 };
 /* 左右对比：fxHalf 把 fxTmp（原图）按 filter 画到 x0 右边；fxSplit 画分界线和两个角标 */
 const fxHalf = (x0, f) => { vg.save(); vg.beginPath(); vg.rect(x0, 0, W - x0, HH); vg.clip(); vg.filter = f; vg.drawImage(fxTmp, 0, 0); vg.filter = 'none'; vg.restore(); };
@@ -408,6 +427,8 @@ const fxSplit = ([a, b]) => {
   [[a, 6], [b, W / 2 + 6]].forEach(([s, x]) => { vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(x, 6, vg.measureText(s).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(s, x + 4, 18); });
 };
 const CPLW = .6;   // 偏振镜转速 rad/s，3D 和取景器共用
+const brCv = mkCanvas(W, HH), brG = brCv.getContext('2d'), br2Cv = mkCanvas(W, HH), br2G = br2Cv.getContext('2d');   // 二线性焦外：清楚的树枝、糊开后的树枝
+const BRANCH = [[[0, .2], [.2, .27], [.42, .22], [.62, .3], [.82, .23], [1, .29]], [[.28, .25], [.34, .08]], [[.68, .28], [.74, .1]], [[.12, .24], [.08, .1]]];
 
 /* ---------- 第三批：闪光（cat flash）和视频（cat video） ---------- */
 FX.push(
