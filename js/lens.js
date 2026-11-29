@@ -204,7 +204,7 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.s=+b.dataset.
 const W=360,HH=240,PX=10, sc=mkCanvas(W,HH), sg=sc.getContext('2d'), vg=vf.getContext('2d'), noise=mkCanvas(W*2,HH*2);
 {const n=noise.getContext('2d'), d=n.createImageData(W*2,HH*2);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255;d.data[i+3]=255;}n.putImageData(d,0,0);}
 const canBlur='filter' in sg;
-function drawVF(t){const f=st.f, cx=W/2, cy=HH/2, pd=st.pd||0, ppm=d=>pd?img(85,3)/3*PX*(3+pd)/(d+pd):img(f,d)/d*PX, /*pd≠0：透视演示，主体按 85mm 大小画 */ 
+function drawVF(t){const f=st.f, cx=W/2, cy=HH/2, pd=st.pd||0, ppm=d=>pd?img(85,3)/3*PX*(3+pd)/(d+pd):img(f,st.br?st.s:d)/d*PX, /*pd≠0：透视演示，主体按 85mm 大小画；st.br：整组对焦，放大率 = 对焦处像距 ÷ 物距，对得越近画面越大 */ 
   fx=st.fx||'', coc=k=>{if(pd){const sm=st.s*1e3,vs=img(f,st.s),d=OBJ[k].d+pd,vd=img(f,d),sp=3+pd;   /* 透视演示：按挪动后的距离算弥散圆，再按画面放大比例换算 */
     return f/st.N*Math.abs(vs-vd)/vd*(img(85,3)/3)/(img(f,sp)/sp);}
     if(fx==='stack'&&st.stackDone)return 0;   /* 景深合成扫完：每层都取最清楚的一张 */
@@ -230,6 +230,6 @@ function drawVF(t){const f=st.f, cx=W/2, cy=HH/2, pd=st.pd||0, ppm=d=>pd?img(85,
   p=ppm(1.2);sg.filter=bl(0);const leaves=(c,dr)=>{sg.fillStyle=c;[[0,0],[.04,-.05],[-.035,-.035],[.005,-.08]].forEach(([a,b])=>{sg.beginPath();sg.arc(cx+(-.1+a)*p,cy+(.08+b)*p,.057*p+dr,0,7);sg.fill();});};
   if(st.ab&&coc(0)*PX>2)leaves(fr(0),Math.min(4,coc(0)*PX*.2));leaves(ink('#3fa55a'),0);sg.filter='none';
   vg.globalCompositeOperation='source-over';vg.globalAlpha=1;vg.filter=canBlur?`brightness(${st.gain.toFixed(3)})`:'none';vg.drawImage(sc,0,0);vg.filter='none';
-  vg.globalCompositeOperation='overlay';vg.globalAlpha=Math.min(.75,.035*Math.sqrt(st.iso/100)*2)*(st.nf||1); /*st.nf：多帧合成后噪声降到 1/√N */ vg.drawImage(noise,-Math.random()*W,-Math.random()*HH);vg.globalAlpha=1;vg.globalCompositeOperation='source-over';if(st.ab)applyAb();if(st.aid)applyAids(t);}
+  vg.globalCompositeOperation='overlay';vg.globalAlpha=Math.min(.75,.035*Math.sqrt(st.iso/100)*2)*(st.nf||1); /*st.nf：多帧合成后噪声降到 1/√N */ vg.drawImage(noise,-Math.random()*W,-Math.random()*HH);vg.globalAlpha=1;vg.globalCompositeOperation='source-over';if(st.ab)applyAb();if(st.aid)applyAids(t);if(st.br){const o=$('bro'),s=breathText();if(o.textContent!==s)o.textContent=s;}}
 let shot=null;                                                                // 拍照动画：关 → 开 t → 关 → 开
 $('shoot').onclick=()=>{if(!shot)shot={t:0,open:.3+Math.min(1.2,st.t*4.8),done:false};};

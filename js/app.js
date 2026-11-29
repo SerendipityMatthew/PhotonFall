@@ -98,6 +98,7 @@ function go(i) {
   partsL.visible = s.lg === 'parts';
   st.ab = !!s.ab && $('abon').checked;
   st.aid = (s.pn || []).includes('aidwrap');
+  st.br = (s.pn || []).includes('breathwrap') && $('bron').checked;
   if ((s.pn || []).includes('pdafwrap')) drawPdaf();
   if ((s.pn || []).includes('snrwrap')) drawSnr();
   if ((s.pn || []).includes('reflwrap')) drawRefl();
