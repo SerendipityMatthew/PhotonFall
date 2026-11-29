@@ -97,6 +97,7 @@ function go(i) {
   glassL.visible = s.lg === 'glass';
   partsL.visible = s.lg === 'parts';
   st.ab = !!s.ab && $('abon').checked;
+  st.aid = (s.pn || []).includes('aidwrap');
   if ((s.pn || []).includes('pdafwrap')) drawPdaf();
   if ((s.pn || []).includes('snrwrap')) drawSnr();
   if ((s.pn || []).includes('reflwrap')) drawRefl();

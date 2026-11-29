@@ -47,6 +47,24 @@ function applyAb(){const id=vg.getImageData(0,0,W,HH),s=id.data,o=vg.createImage
   vg.putImageData(o,0,0);}
 $('abon').onchange=()=>{st.ab=!!STEPS[step].ab&&$('abon').checked;};
 
+/* ---------- 取景器辅助：峰值对焦、斑马纹、直方图（都按取景器里最终的像素算） ---------- */
+const AID={h:$('aidhist'),z:$('aidzebra'),p:$('aidpeak')}, aidBins=new Uint32Array(64), aidL=new Uint8Array(W*HH), PEAK=70, ZEBRA=245;
+function applyAids(t){
+  if(!AID.h.checked&&!AID.z.checked&&!AID.p.checked)return;
+  const id=vg.getImageData(0,0,W,HH),d=id.data,L=aidL,n=W*HH;
+  for(let i=0;i<n;i++)L[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;   // 亮度（Rec.601 权重）
+  if(AID.p.checked)for(let y=1;y<HH-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;
+    if(Math.abs(L[i+1]-L[i-1])+Math.abs(L[i+W]-L[i-W])>PEAK){d[i*4]=255;d[i*4+1]=40;d[i*4+2]=40;}}   // 亮度梯度大 = 锐利的边缘，合焦处最多
+  if(AID.z.checked){const ph=t*12|0;for(let i=0;i<n;i++)if(L[i]>=ZEBRA&&((i%W+(i/W|0)+ph)>>2&1))d[i*4]=d[i*4+1]=d[i*4+2]=25;}   // 快削顶的地方画会动的斜纹
+  vg.putImageData(id,0,0);
+  if(!AID.h.checked)return;
+  aidBins.fill(0);for(let i=0;i<n;i++)aidBins[L[i]>>2]++;
+  const bw=96,bh=40,x0=W-bw-8,y0=HH-bh-8,m=Math.max(1,...aidBins.subarray(1,63));   // 两端不参与归一，削顶的尖峰不会把中间压扁
+  vg.fillStyle='rgba(0,0,0,.55)';vg.fillRect(x0-2,y0-2,bw+4,bh+4);vg.fillStyle='rgba(255,255,255,.85)';
+  for(let k=0;k<64;k++){const h=Math.min(bh,aidBins[k]/m*bh);vg.fillRect(x0+k*1.5,y0+bh-h,1.5,h);}
+  if(aidBins[63]>n*.005){vg.fillStyle='#ff5a5a';vg.fillRect(x0+bw-2,y0-2,4,bh+4);}   // 最右一格堆了 0.5% 以上：高光削顶
+  if(aidBins[0]>n*.005){vg.fillStyle='#5aa0ff';vg.fillRect(x0-2,y0-2,4,bh+4);}}       // 最左一格：暗部死黑
+
 /* ---------- 传感器前的几片玻璃 + 摩尔纹对比 ---------- */
 const glassL=new THREE.Group();glassL.visible=false;macro.add(glassL);
 [[-.13,0x7fd8ff,.45,'红外截止滤光片'],[-.105,0xffffff,.3,'光学低通滤镜（两片）'],[-.088,0xffffff,.3,null],[-.045,0xdfe8f5,.25,'保护玻璃']].forEach(([x,c,o,n],i)=>{
