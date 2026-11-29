@@ -66,6 +66,7 @@ const LABEL_EN = {
   '闪光灯': 'Flash',
   '旋转快门': 'Rotary shutter',
   'ND 减光镜': 'ND filter',
+  '偏振镜': 'Polarizer',
   '手持连拍 (每张都暗、都有噪声)': 'Handheld burst (each frame dark + noisy)',
   '手柄': 'Grip',
   '支撑晶圆': 'Carrier wafer',
