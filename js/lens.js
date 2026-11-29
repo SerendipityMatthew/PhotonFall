@@ -209,20 +209,26 @@ function drawVF(t){const f=st.f, cx=W/2, cy=HH/2, pd=st.pd||0, ppm=d=>pd?img(85,
     return f/st.N*Math.abs(vs-vd)/vd*(img(85,3)/3)/(img(f,sp)/sp);}
     if(fx==='stack'&&st.stackDone)return 0;   /* 景深合成扫完：每层都取最清楚的一张 */
     return fx==='portrait'&&k!==1?Math.max(st.coc[k],[1.8,0,2.6][k]):st.coc[k];}, /*人像模式：算法把前景背景虚化 */ 
-  ink=c=>fx==='sil'?'#08090c':c, bl=k=>canBlur?`blur(${(coc(k)*PX/2.4).toFixed(2)}px)`:'none';
+  ink=c=>fx==='sil'?'#08090c':c, bl=k=>canBlur?`blur(${(coc(k)*PX/2.4).toFixed(2)}px)`:'none',
+  fr=k=>OBJ[k].d<st.s?'rgba(190,80,255,.8)':'rgba(70,230,120,.8)';   /* 轴向色差：比对焦近的镶紫边、远的镶绿边 */
   sg.globalCompositeOperation='source-over';sg.filter='none';sg.fillStyle='#000';sg.fillRect(0,0,W,HH);
   let p=ppm(8);sg.filter=bl(2);sg.drawImage(srcCv,cx-3.2*p,cy-2.135*p,6.4*p,4.27*p);sg.filter='none';
   sg.globalCompositeOperation='lighter';const r=Math.max(1.6,coc(2)*PX/2);sg.globalAlpha=Math.min(1,Math.max(.22,14/(r*r)));
   LIGHTS.forEach(l=>{const lx=cx+l.X*p,ly=cy-.4*p,dx=lx-cx,dy=ly-cy,dl=Math.hypot(dx,dy)||1,cut=Math.min(1,Math.max(0,1-(st.N-2)/3.6))*Math.min(1,dl/Math.hypot(cx,cy))*1.3;sg.save();
     if(cut>.02){sg.beginPath();sg.arc(lx-dx/dl*r*cut,ly-dy/dl*r*cut,r*1.02,0,7);sg.clip();}   // 猫眼：镜筒挡掉边缘光斑的外侧
     sg.fillStyle=l.c;sg.beginPath();for(let i=0;i<LENS.b;i++){const a=i/LENS.b*6.2832+.3;sg.lineTo(lx+r*Math.cos(a),ly+r*Math.sin(a));}sg.fill();
-    if(st.ab&&r>5){sg.strokeStyle='rgba(255,255,255,.35)';sg.lineWidth=1;[.35,.6,.82].forEach(k=>{sg.beginPath();sg.arc(lx,ly,r*k,0,7);sg.stroke();});}sg.restore();});
+    if(st.ab&&r>3){sg.closePath();sg.strokeStyle=fr(2);sg.lineWidth=Math.min(3,.2*r);sg.stroke();}
+    if(fx==='nervous'&&r>3){sg.globalAlpha=Math.min(1,sg.globalAlpha*3);   /* 左半边光斑亮边（球差欠校正的焦后），右半边亮心 */
+      if(lx<cx){sg.closePath();sg.strokeStyle='rgba(255,255,255,.6)';sg.lineWidth=Math.max(1,.16*r);sg.stroke();}
+      else{const g=sg.createRadialGradient(lx,ly,0,lx,ly,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');sg.fillStyle=g;sg.fill();}}
+    if((st.ab||fx==='onion')&&r>5){sg.strokeStyle='rgba(255,255,255,.35)';sg.lineWidth=1;[.35,.6,.82].forEach(k=>{sg.beginPath();sg.arc(lx,ly,r*k,0,7);sg.stroke();});}sg.restore();});
   sg.globalAlpha=1;sg.globalCompositeOperation='source-over';
   p=ppm(3);sg.filter=bl(1);sg.fillStyle=ink('#39455a');sg.fillRect(cx-.15*p,cy+.2*p,.3*p,.05*p);sg.fillStyle=ink('#e8823a');sg.fillRect(cx-.1*p,cy-.05*p,.2*p,.25*p);
   sg.fillStyle=ink('#f2d3b1');sg.beginPath();sg.arc(cx,cy-.12*p,.08*p,0,7);sg.fill();
   const bx=cx+ballX(t)*p, L=fx==='pan'?0:Math.abs(ballV(t))*st.t*p, br=.03*p;sg.strokeStyle=ink('#4c8dff'); /*追焦：相机跟着小球，小球是清楚的 */ sg.lineCap='round';sg.lineWidth=2*br;sg.globalAlpha=Math.min(1,2*br/(2*br+L));
   sg.beginPath();sg.moveTo(bx-L/2,cy+.1*p);sg.lineTo(bx+L/2+.01,cy+.1*p);sg.stroke();sg.globalAlpha=1;
-  p=ppm(1.2);sg.filter=bl(0);sg.fillStyle=ink('#3fa55a');[[0,0],[.04,-.05],[-.035,-.035],[.005,-.08]].forEach(([a,b])=>{sg.beginPath();sg.arc(cx+(-.1+a)*p,cy+(.08+b)*p,.057*p,0,7);sg.fill();});sg.filter='none';
+  p=ppm(1.2);sg.filter=bl(0);const leaves=(c,dr)=>{sg.fillStyle=c;[[0,0],[.04,-.05],[-.035,-.035],[.005,-.08]].forEach(([a,b])=>{sg.beginPath();sg.arc(cx+(-.1+a)*p,cy+(.08+b)*p,.057*p+dr,0,7);sg.fill();});};
+  if(st.ab&&coc(0)*PX>2)leaves(fr(0),Math.min(4,coc(0)*PX*.2));leaves(ink('#3fa55a'),0);sg.filter='none';
   vg.globalCompositeOperation='source-over';vg.globalAlpha=1;vg.filter=canBlur?`brightness(${st.gain.toFixed(3)})`:'none';vg.drawImage(sc,0,0);vg.filter='none';
   vg.globalCompositeOperation='overlay';vg.globalAlpha=Math.min(.75,.035*Math.sqrt(st.iso/100)*2)*(st.nf||1); /*st.nf：多帧合成后噪声降到 1/√N */ vg.drawImage(noise,-Math.random()*W,-Math.random()*HH);vg.globalAlpha=1;vg.globalCompositeOperation='source-over';if(st.ab)applyAb();}
 let shot=null;                                                                // 拍照动画：关 → 开 t → 关 → 开
