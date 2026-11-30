@@ -96,6 +96,14 @@ const FX = [
    how:['鱼眼镜头 180° 视角：直线向外弯，越靠边越弯；水平线过中心才是直的','Fisheye lens, 180° view: straight lines bow outward, more toward the edges; a horizon through the center stays straight']},
   {id:'grid', cat:'persp', zh:'三分法构图', en:'Rule of thirds', lens:0, f:85, s:3, N:2.8, t:1/250, fx:'grid',
    how:['打开取景器网格，主体放在三分线交点、地平线放在三分线上；引导线从边角引向主体','Turn on the grid, put the subject on a third-line intersection and the horizon on a third line; let leading lines run in from a corner']},
+  {id:'phi', cat:'persp', lens:0, f:85, s:3, N:2.8, t:1/250, zh:'黄金分割', en:'Golden ratio grid', fx:'phi',
+   how:['线落在 0.382 和 0.618 处（1 : 1.618），比三分法的 1/3、2/3 更靠中间一点；主体或地平线放在线上、交点上','Lines at 0.382 and 0.618 (1 : 1.618), slightly closer to the middle than the thirds; place the subject or horizon on a line or intersection']},
+  {id:'spiral', cat:'persp', lens:0, f:85, s:3, N:2.8, t:1/250, zh:'黄金螺旋', en:'Golden spiral', fx:'spiral',
+   how:['在画框里一层层切出正方形，四分之一圆弧连成螺旋；视线顺着螺旋走到「眼」的位置，主体放那里','Squares cut from the frame one after another, joined by quarter arcs into a spiral; the eye follows it to the "eye", where the subject goes']},
+  {id:'diag', cat:'persp', lens:0, f:85, s:3, N:2.8, t:1/250, zh:'对角线构图', en:'Diagonal method', fx:'diag',
+   how:['两条对角线，加上从另外两个角向对角线作的垂线；把主要线条、视线方向放在对角线上，画面更有动势','The two diagonals plus perpendiculars from the other corners; laying main lines and gaze along the diagonals adds movement']},
+  {id:'center', cat:'persp', lens:0, f:85, s:3, N:2.8, t:1/250, zh:'中心对称', en:'Centered symmetry', fx:'center',
+   how:['主体放正中间，左右（或上下）对称：倒影、建筑、走廊、正面人像都适合；只要有一点不对称就会很显眼，要对齐','Subject dead center with left-right (or top-bottom) symmetry: reflections, architecture, corridors, frontal portraits; any slight asymmetry stands out, so align carefully']},
   {id:'superres', cam:[-1.5, 1.1, 2.4], look:[0, 0, 0], cat:'comp', zh:'超分辨率', en:'Super-resolution', lens:0, f:85, s:3, N:5.6, t:1/250, fx:'superres',
    how:['传感器按半个像素挪 4–16 次连拍（3D 里传感器在微动），合成后每个点颜色完整、细节更多；主体要静止','The sensor shifts by half a pixel for 4–16 shots (the 3D sensor jiggles); merged, every point has full color and more detail; subject must hold still']},
   {id:'astro', cam:[-6, 6, 16], look:[-10, 4, -4], cat:'comp', zh:'天文模式', en:'Astro mode', lens:3, f:35, s:30, N:2.8, t:1/4, dark:9, nf:.2, fx:'astro',
@@ -375,6 +383,26 @@ drawVF = function (t) {
     const src32 = new Uint32Array(vg.getImageData(0, 0, W, HH).data.buffer), BLACK = 0xff000000;   /* 一次拷整个像素（4 字节），比逐通道快几倍 */
     for (let i = 0; i < W * HH; i++) { const j = fishMap[i]; fishOut32[i] = j >= 0 ? src32[j] | BLACK : BLACK; }
     vg.putImageData(fishOut, 0, 0); vignette(.6, .42);
+  }
+  else if (fx === 'phi' || fx === 'spiral' || fx === 'diag' || fx === 'center') {   // 构图辅助线
+    const ln = (pts, a = .75) => { vg.strokeStyle = `rgba(255,255,255,${a})`; vg.beginPath(); pts.forEach(([x, y], i) => i ? vg.lineTo(x, y) : vg.moveTo(x, y)); vg.stroke(); };
+    vg.lineWidth = 1; vg.setLineDash([4, 4]);
+    if (fx === 'phi') [.382, .618].forEach(k => { ln([[W * k, 0], [W * k, HH]]); ln([[0, HH * k], [W, HH * k]]); });
+    else if (fx === 'diag') { ln([[0, 0], [W, HH]]); ln([[W, 0], [0, HH]]);   // 从另外两个角向对角线作垂线
+      const foot = (px0, py0, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = ((px0 - ax) * dx + (py0 - ay) * dy) / (dx * dx + dy * dy); return [ax + t * dx, ay + t * dy]; };
+      ln([[W, 0], foot(W, 0, 0, 0, W, HH)], .5); ln([[0, HH], foot(0, HH, 0, 0, W, HH)], .5); ln([[0, 0], foot(0, 0, W, 0, 0, HH)], .5); ln([[W, HH], foot(W, HH, W, 0, 0, HH)], .5); }
+    else if (fx === 'center') { ln([[cx, 0], [cx, HH]]); ln([[0, cy], [W, cy]], .4); vg.setLineDash([]); vg.strokeStyle = 'rgba(255,255,255,.8)'; vg.beginPath(); vg.arc(cx, cy, 6, 0, 7); vg.stroke(); }
+    else {                                                        // 黄金螺旋：每次从剩下的矩形切一个正方形（左、上、右、下轮流），画四分之一圆弧
+      let w = W, h = W / 1.618, x = 0, y = (HH - h) / 2; vg.setLineDash([]); vg.strokeStyle = 'rgba(255,255,255,.3)';   // 画面是 3:2，先放一个真正的黄金矩形，切掉正方形后剩下的还是黄金矩形
+      const arcs = [];
+      for (let i = 0; i < 9; i++) { const sq = Math.min(w, h), d = i % 4;
+        if (d === 0) { vg.strokeRect(x, y, sq, sq); arcs.push([x + sq, y + sq, sq, Math.PI, 1.5 * Math.PI]); x += sq; w -= sq; }
+        else if (d === 1) { vg.strokeRect(x, y, sq, sq); arcs.push([x, y + sq, sq, 1.5 * Math.PI, 2 * Math.PI]); y += sq; h -= sq; }
+        else if (d === 2) { vg.strokeRect(x + w - sq, y, sq, sq); arcs.push([x + w - sq, y, sq, 0, .5 * Math.PI]); w -= sq; }
+        else { vg.strokeRect(x, y + h - sq, sq, sq); arcs.push([x + w, y + h - sq, sq, .5 * Math.PI, Math.PI]); h -= sq; } }
+      vg.strokeStyle = 'rgba(255,214,102,.95)'; vg.lineWidth = 2; arcs.forEach(([ax, ay, r, a0, a1]) => { vg.beginPath(); vg.arc(ax, ay, r, a0, a1); vg.stroke(); });
+    }
+    vg.setLineDash([]); vg.lineWidth = 1;
   }
   else if (fx === 'grid') {                                       // 三分线 + 交点；主体在右上交点附近
     vg.strokeStyle = 'rgba(255,255,255,.7)'; vg.lineWidth = 1; vg.setLineDash([4, 4]);
