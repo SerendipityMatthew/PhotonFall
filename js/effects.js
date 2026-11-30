@@ -429,6 +429,28 @@ drawVF = function (t) {
     vg.drawImage(br2Cv, 0, 0);
     fxSplit(fxEn() ? ['Nervous: bright rims', 'Smooth: bright centers'] : ['二线性：光斑亮边', '柔和：光斑亮心']);
   }
+  else if (fx === 'split' || fx === 'rembrandt' || fx === 'butterfly' || fx === 'hard' || fx === 'soft') {   // 人像布光：主光从画面左边（蝴蝶光从正上方）来，在头上画明暗，硬光 / 柔光再加人投在背景上的影子
+    const p = img(st.f, 3) / 3 * PX, hx = cx, hy = cy - .12 * p, r = .08 * p, en = fxEn(), D = 'rgba(25,14,8,';
+    const face = fn => { vg.save(); vg.beginPath(); vg.arc(hx, hy, r, 0, 7); vg.clip(); fn(); vg.restore(); };
+    const shade = (x0, soft, a) => { const g = vg.createLinearGradient(x0 - soft, 0, x0 + soft, 0); g.addColorStop(0, D + '0)'); g.addColorStop(1, D + a + ')'); vg.fillStyle = g; vg.fillRect(hx - r, hy - r, 2 * r, 2 * r); };
+    if (fx === 'hard' || fx === 'soft') {                         // 影子投在背景上：硬光边缘利，柔光边缘虚；人挖掉，影子在人后面
+      br2G.clearRect(0, 0, W, HH); br2G.filter = fx === 'soft' ? `blur(${(.025 * p).toFixed(1)}px)` : 'none'; br2G.fillStyle = 'rgba(15,10,6,.5)';
+      br2G.beginPath(); br2G.arc(hx + .2 * p, hy + .03 * p, r, 0, 7); br2G.fill(); br2G.fillRect(cx + .1 * p, cy - .02 * p, .2 * p, .25 * p); br2G.filter = 'none';
+      br2G.globalCompositeOperation = 'destination-out'; br2G.beginPath(); br2G.arc(hx, hy, r, 0, 7); br2G.fill(); br2G.fillRect(cx - .1 * p, cy - .05 * p, .2 * p, .25 * p); br2G.globalCompositeOperation = 'source-over';
+      vg.drawImage(br2Cv, 0, 0);
+    }
+    face(() => {
+      if (fx === 'split') shade(hx, .04 * r, .8);
+      else if (fx === 'rembrandt') { shade(hx + .15 * r, .25 * r, .75); vg.fillStyle = 'rgba(242,211,177,.9)'; vg.beginPath(); vg.moveTo(hx + .2 * r, hy - .02 * r); vg.lineTo(hx + .6 * r, hy - .02 * r); vg.lineTo(hx + .28 * r, hy + .42 * r); vg.closePath(); vg.fill(); }
+      else if (fx === 'butterfly') { vg.fillStyle = D + '.55)'; vg.beginPath(); vg.ellipse(hx, hy + .25 * r, .2 * r, .08 * r, 0, 0, 7); vg.fill();
+        const g = vg.createLinearGradient(0, hy + .45 * r, 0, hy + r); g.addColorStop(0, D + '0)'); g.addColorStop(1, D + '.5)'); vg.fillStyle = g; vg.fillRect(hx - r, hy, 2 * r, r); }
+      else shade(hx + .2 * r, fx === 'hard' ? .04 * r : .8 * r, .75);
+      vg.fillStyle = 'rgba(40,25,18,.85)'; [-.35, .35].forEach(k => { vg.beginPath(); vg.arc(hx + k * r, hy - .12 * r, .07 * r, 0, 7); vg.fill(); });   // 两只眼睛，看得出脸的朝向
+    });
+    const msg = {split: en ? 'Split light · ratio ~8:1 (3 stops)' : '侧光 · 光比约 8:1（3 档）', rembrandt: en ? 'Rembrandt · ratio ~4:1 (2 stops)' : '伦勃朗光 · 光比约 4:1（2 档）', butterfly: en ? 'Butterfly · key light high in front' : '蝴蝶光 · 主光在正前上方',
+      hard: en ? 'Hard: small, distant source' : '硬光：光源小而远', soft: en ? 'Soft: large, close source' : '柔光：光源大而近'}[fx];
+    vg.font = '11px system-ui, sans-serif'; vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(6, 6, vg.measureText(msg).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(msg, 10, 18);
+  }
   else if (fx === 'mixed') {                                      // 白平衡定在日光：左边钨丝灯照到的一侧发橙，往右过渡到窗光的中性
     const g = vg.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(255,150,60,.75)'); g.addColorStop(.6, 'rgba(255,150,60,0)');
     vg.globalCompositeOperation = 'multiply'; vg.fillStyle = g; vg.fillRect(0, 0, W, HH); vg.globalCompositeOperation = 'source-over';   // 压掉蓝绿分量 = 偏橙
@@ -477,6 +499,16 @@ FX.push(
    how:['快门快关时才闪：拖影在后、清楚的小球在终点，运动方向读起来是对的','Flash fires just before the shutter closes: the trail is behind and the sharp ball at the end, so the motion reads right']},
   {id:'hss', cam:[-11, 8, 27], look:[-11, 1, 0], cat:'flash', zh:'高速同步', en:'High-speed sync', lens:0, f:85, s:3, N:2, t:1/4000, fx:'hss',
    how:['大太阳下 f/2 要 1/4000 s，超过闪光同步速度（约 1/200–1/250 s）：闪光灯改成连续快闪几十次，把走过的缝隙都照到，代价是有效功率掉一大截','f/2 in bright sun needs 1/4000 s, faster than X-sync (≈1/200–1/250 s): the flash pulses dozens of times to cover the moving slit, at the cost of most of its power']},
+  {id:'split', cam:[-11, 8, 27], look:[-11, 1, 0], cat:'flash', lens:0, f:150, s:3, N:4, t:1/250, zh:'侧光', en:'Split light', fx:'split',
+   how:['主光放在正侧面（90°），脸一半亮一半暗，光比约 8:1（3 档）；戏剧感强，适合低调和男性人像','Key light straight to the side (90°): half the face lit, half dark, a ratio around 8:1 (3 stops); dramatic, suits low-key and masculine portraits']},
+  {id:'rembrandt', cam:[-11, 8, 27], look:[-11, 1, 0], cat:'flash', lens:0, f:150, s:3, N:4, t:1/250, zh:'伦勃朗光', en:'Rembrandt light', fx:'rembrandt',
+   how:['主光在侧前上方约 45°，暗侧脸颊上留一个倒三角亮斑（不大于眼睛到鼻子的长度）；最经典的人像光，光比约 4:1（2 档）','Key light about 45° to the side and above: a small inverted triangle of light on the shadow cheek (no longer than eye to nose); the classic portrait light, a ratio around 4:1 (2 stops)']},
+  {id:'butterfly', cam:[-11, 8, 27], look:[-11, 1, 0], cat:'flash', lens:0, f:150, s:3, N:4, t:1/250, zh:'蝴蝶光', en:'Butterfly light', fx:'butterfly',
+   how:['主光在正前方偏上，鼻子下面一小块蝴蝶形影子，颧骨和下颌线被勾出来；美妆、时尚常用，下巴下面常加一块反光板把下颌的影子补亮','Key light straight ahead and above: a small butterfly-shaped shadow under the nose that sculpts cheekbones and jaw; common in beauty and fashion, often with a reflector under the chin to open up the jaw shadow']},
+  {id:'hard', cam:[-11, 8, 27], look:[-11, 1, 0], cat:'flash', lens:0, f:150, s:3, N:4, t:1/250, zh:'硬光', en:'Hard light', fx:'hard',
+   how:['光源小而远（裸闪光灯、正午太阳）：明暗交界和影子边缘都很利，皮肤纹理也被照得清楚','A small, distant source (bare flash, midday sun): crisp terminators and shadow edges, and skin texture shows clearly']},
+  {id:'soft', cam:[-11, 8, 27], look:[-11, 1, 0], cat:'flash', lens:0, f:150, s:3, N:4, t:1/250, zh:'柔光', en:'Soft light', fx:'soft',
+   how:['光源大而近（柔光箱、伞、阴天、北窗）：明暗慢慢过渡，影子边缘发虚。软硬看的是光源相对被摄体的大小，同一只柔光箱拿远了也会变硬','A large, close source (softbox, umbrella, overcast sky, north window): gradual transitions and fuzzy shadow edges. Softness depends on the source\'s size relative to the subject; the same softbox moved far away turns hard']},
   {id:'v180', cam:[3.2, 4.2, 6.5], look:[-.4, 1, 0], cat:'video', zh:'180° 快门', en:'180° shutter', lens:0, f:85, s:3, N:8, t:1/60, fx:'v30',
    how:['30p 配 1/60 s（快门角 360° × 30 × 1/60 = 180°；24p 就配 1/50 s）：每帧一半时间在曝光，小球有一点自然的拖影','30p with 1/60 s (angle = 360° × 30 × 1/60 = 180°; 24p takes 1/50 s): each frame exposes half the time, so the ball has a little natural blur']},
   {id:'vfast', cam:[3.2, 4.2, 6.5], look:[-.4, 1, 0], cat:'video', zh:'快门太快', en:'Shutter too fast', lens:0, f:85, s:3, N:2, t:1/1000, fx:'v30',
