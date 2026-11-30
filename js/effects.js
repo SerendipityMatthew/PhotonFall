@@ -80,6 +80,10 @@ const FX = [
    how:['大片草地或彩色墙会把自动白平衡带偏：它默认整个画面平均下来该是灰的，就往反方向补色，草多就偏品红（左，连灰卡都染了色）。拍一张 18% 灰卡，用它定自定义白平衡或后期用吸管点一下，颜色就准了（右）','Large areas of grass or a colored wall pull auto white balance off: it assumes the frame averages to gray and compensates the other way, so lots of grass pushes everything magenta (left, even the gray card is tinted). Shoot an 18% gray card and use it for custom white balance or the eyedropper in post, and color comes out right (right)']},
   {id:'flare', grp:0, cam:[-16, 9, 62], look:[0, 3, 0], cat:'light', zh:'眩光', en:'Lens flare', lens:3, f:55, s:3, N:5.6, t:1/500, fx:'flare',
    how:['让太阳在画面边缘，选镀膜少的老镜头：光在镜片之间来回反射，沿一条线出现光斑','Put the sun at the frame edge and use a lightly coated lens: light bounces between elements and leaves ghosts along a line']},
+  {id:'hood', grp:0, cam:[-16, 9, 62], look:[0, 3, 0], cat:'light', zh:'加遮光罩', en:'Add a lens hood', lens:3, f:55, s:3, N:5.6, t:1/500, fx:'hood',
+   how:['太阳在画框外斜着照进镜头：没装遮光罩时，光打在前组上来回反射，出现一串鬼影和一层发灰的杂光（左）；装上遮光罩把画外的光挡掉，画面干净、对比回来（右）','Sun just outside the frame, shining into the lens at an angle: without a hood the light hits the front element and bounces around, leaving a string of ghosts and a gray veil (left); a hood blocks the out-of-frame light and contrast returns (right)']},
+  {id:'uvghost', grp:0, cat:'light', zh:'UV 镜鬼影', en:'Filter ghosts', lens:0, f:85, s:3, N:2.8, t:1/15, dark:6, fx:'uvghost',
+   how:['夜里拍路灯，镜头前多一片平板 UV / 保护镜：光在滤镜和传感器之间来回反射，在和每盏灯关于画面中心对称的位置多出一个鬼影。夜景、逆光时把保护镜摘掉，或换多层镀膜的','Street lights at night with a flat UV / protective filter in front: light bounces between the filter and the sensor, adding a ghost at the point mirrored through the frame center from each light. Remove the filter for night and backlit scenes, or use a multi-coated one']},
   {id:'haze', grp:3, cam:[-16, 7, 26], look:[-27, 1, 0], cat:'light', zh:'发闷', en:'Hazy and flat', lens:0, f:85, s:3, N:5.6, t:1/250, fx:'haze',
    how:['雾霾天、顺光大平光、镜头前组有指纹：空气和镜片散开的光给整张图铺一层灰，黑位抬起，对比和饱和都掉（3D 里远处蒙上雾）','Haze, flat front light or a smudged front element: light scattered by the air and the glass lays a gray veil over the frame, lifting blacks and draining contrast and color (the 3D view fogs up in the distance)']},
   {id:'dehaze', grp:3, cam:[-16, 7, 26], look:[-27, 1, 0], cat:'light', zh:'去雾', en:'Dehaze', lens:0, f:85, s:3, N:5.6, t:1/250, fx:'dehaze',
@@ -304,7 +308,7 @@ function fxFrame(t, dt) {
   }
   if (fx === 'golden') setSun(.22, 0xff9a4a, 1.1);
   if (fx === 'blue') setSun(-.18, 0x5b7cff, .35);
-  if (fx === 'flare') setSun(.32, 0xfff4dd, 1.6);
+  if (fx === 'flare' || fx === 'hood') setSun(.32, 0xfff4dd, 1.6);
   if (fx === 'superres') {                                        // 传感器按半个像素走一个小方块：右、下、左、上
     const q = Math.floor(e * 2.5) % 4, d = .09;   // 放大了看得见；真实位移是半个像素
     senG.position.set(0, [0, 0, d, d][q] - d / 2, [0, d, d, 0][q] - d / 2);
@@ -341,7 +345,8 @@ drawVF = function (t) {
   else if (fx === 'bw') refilter('grayscale(1) contrast(1.18)');
   else if (fx === 'film') { refilter('sepia(.28) contrast(.9) saturate(.9) brightness(1.04)'); tint('#1e2a3a', .1, 'lighten'); vignette(.45);
     vg.globalCompositeOperation = 'overlay'; vg.globalAlpha = .35; vg.drawImage(noise, -Math.random() * W, -Math.random() * HH); vg.globalAlpha = 1; vg.globalCompositeOperation = 'source-over'; }
-  else if (fx === 'flare') {                                      // 太阳在左上角外，鬼影沿过中心的直线排开
+  else if (fx === 'flare' || fx === 'hood') {                     // 太阳在左上角外，鬼影沿过中心的直线排开；加遮光罩时只剩左半边（没装的一侧）有
+    if (fx === 'hood') { vg.save(); vg.beginPath(); vg.rect(0, 0, cx, HH); vg.clip(); }
     const sxp = W * .08, syp = HH * .06;
     vg.globalCompositeOperation = 'lighter';
     const g0 = vg.createRadialGradient(sxp, syp, 0, sxp, syp, 70); g0.addColorStop(0, 'rgba(255,245,220,.95)'); g0.addColorStop(1, 'rgba(255,200,120,0)'); vg.fillStyle = g0; vg.fillRect(0, 0, W, HH);
@@ -350,6 +355,17 @@ drawVF = function (t) {
       g.addColorStop(0, `rgba(${c},.05)`); g.addColorStop(.8, `rgba(${c},.28)`); g.addColorStop(1, `rgba(${c},0)`); vg.fillStyle = g; vg.beginPath(); vg.arc(x, y, r, 0, 7); vg.fill();
     });
     tint('#ffe0b0', .08, 'screen'); vg.globalCompositeOperation = 'source-over';
+    if (fx === 'hood') { vg.restore(); fxSplit(fxEn() ? ['No hood', 'With hood'] : ['没装遮光罩', '装上遮光罩']); }
+  }
+  else if (fx === 'uvghost') {                                    // 夜景路灯 + 平板滤镜：鬼影在每盏灯关于画面中心的对称点（滤镜和传感器之间反射两次）
+    tint('#0a1028', .7, 'multiply');
+    const p = img(st.f, 8) / 8 * PX; vg.globalCompositeOperation = 'lighter';
+    LIGHTS.forEach(l => { const lx = cx + l.X * p, ly = cy - .4 * p;
+      [[lx, ly, 12, 1], [2 * cx - lx, 2 * cy - ly, 8, .45]].forEach(([x, y, r, a]) => { const g = vg.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, l.c); g.addColorStop(1, 'rgba(0,0,0,0)'); vg.globalAlpha = a; vg.fillStyle = g; vg.fillRect(x - r, y - r, 2 * r, 2 * r); }); });
+    vg.globalAlpha = 1; vg.globalCompositeOperation = 'source-over';
+    vg.strokeStyle = 'rgba(255,255,255,.35)'; vg.setLineDash([2, 4]); vg.beginPath(); vg.moveTo(cx - 5, cy); vg.lineTo(cx + 5, cy); vg.moveTo(cx, cy - 5); vg.lineTo(cx, cy + 5); vg.stroke(); vg.setLineDash([]);   // 画面中心：对称点
+    const msg = fxEn() ? 'Flat filter: ghosts mirror the lights through the center' : '平板滤镜：鬼影和路灯关于画面中心对称';
+    vg.font = '11px system-ui, sans-serif'; vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(6, 6, vg.measureText(msg).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(msg, 10, 18);
   }
   else if (fx === 'fisheye') {                                    // 桶形畸变：每个输出像素按半径反查源像素
     if (!fishMap) { fishMap = new Int32Array(W * HH); const R = Math.hypot(cx, cy) * .78;
