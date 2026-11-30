@@ -104,6 +104,8 @@ const FX = [
    how:['两条对角线，加上从另外两个角向对角线作的垂线；把主要线条、视线方向放在对角线上，画面更有动势','The two diagonals plus perpendiculars from the other corners; laying main lines and gaze along the diagonals adds movement']},
   {id:'center', cat:'persp', lens:0, f:85, s:3, N:2.8, t:1/250, zh:'中心对称', en:'Centered symmetry', fx:'center',
    how:['主体放正中间，左右（或上下）对称：倒影、建筑、走廊、正面人像都适合；只要有一点不对称就会很显眼，要对齐','Subject dead center with left-right (or top-bottom) symmetry: reflections, architecture, corridors, frontal portraits; any slight asymmetry stands out, so align carefully']},
+  {id:'pano', cat:'persp', zh:'全景视差', en:'Panorama parallax', lens:3, f:35, s:3, N:8, t:1/125, fx:'pano',
+   how:['转动相机接全景时，要绕镜头的入瞳（无视差点）转。绕三脚架螺丝转（偏后约 10 cm），近处和远处的相对位置会变，接缝处近处的东西出现重影（左）；用全景云台把入瞳移到转轴上就拼得干净（右）。只拍远景时影响很小','When rotating for a panorama, turn about the lens\'s entrance pupil (the no-parallax point). Turning about the tripod screw (about 10 cm behind) shifts near objects against far ones, and the near ones ghost at the seam (left); a panoramic head that puts the pupil on the axis stitches cleanly (right). Distant-only scenes barely care']},
   {id:'superres', cam:[-1.5, 1.1, 2.4], look:[0, 0, 0], cat:'comp', zh:'超分辨率', en:'Super-resolution', lens:0, f:85, s:3, N:5.6, t:1/250, fx:'superres',
    how:['传感器按半个像素挪 4–16 次连拍（3D 里传感器在微动），合成后每个点颜色完整、细节更多；主体要静止','The sensor shifts by half a pixel for 4–16 shots (the 3D sensor jiggles); merged, every point has full color and more detail; subject must hold still']},
   {id:'astro', cam:[-6, 6, 16], look:[-10, 4, -4], cat:'comp', zh:'天文模式', en:'Astro mode', lens:3, f:35, s:30, N:2.8, t:1/4, dark:9, nf:.2, fx:'astro',
@@ -403,6 +405,16 @@ drawVF = function (t) {
       vg.strokeStyle = 'rgba(255,214,102,.95)'; vg.lineWidth = 2; arcs.forEach(([ax, ay, r, a0, a1]) => { vg.beginPath(); vg.arc(ax, ay, r, a0, a1); vg.stroke(); });
     }
     vg.setLineDash([]); vg.lineWidth = 1;
+  }
+  else if (fx === 'pano') {                                       // 接缝处的重影：入瞳偏离转轴 e，转 θ，近 d1 远 d2 的错位角 ≈ e·θ·(1/d1 − 1/d2)
+    const e = .1, th = 30 * Math.PI / 180, ang = e * th * (1 / 1.2 - 1 / 8), hfov = 2 * Math.atan(18 / st.f), d = ang / hfov * W, p = img(st.f, 1.2) / 1.2 * PX;
+    vg.save(); vg.beginPath(); vg.rect(0, 0, cx, HH); vg.clip(); vg.globalAlpha = .5;
+    vg.filter = `blur(${(st.coc[0] * PX / 2.4).toFixed(2)}px)`; vg.fillStyle = '#3fa55a';   // 只有近处的叶子错开（和 lens.js 里叶子的位置、模糊一样），远处的背景不动
+    [[0, 0], [.04, -.05], [-.035, -.035], [.005, -.08]].forEach(([a, b]) => { vg.beginPath(); vg.arc(cx + (-.1 + a) * p - d, cy + (.08 + b) * p, .057 * p, 0, 7); vg.fill(); }); vg.filter = 'none';
+    vg.restore();
+    fxSplit(fxEn() ? ['About tripod screw: near ghost', 'About entrance pupil: clean'] : ['绕三脚架螺丝转：近处重影', '绕入瞳转：拼得干净']);
+    const msg = fxEn() ? `Offset 10 cm · turn 30° · near 1.2 m / far 8 m: ${(ang * 180 / Math.PI).toFixed(1)}° shift` : `偏 10 cm · 转 30° · 近 1.2 m / 远 8 m：错位 ${(ang * 180 / Math.PI).toFixed(1)}°`;
+    vg.font = '11px system-ui, sans-serif'; vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(6, HH - 24, vg.measureText(msg).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(msg, 10, HH - 12);
   }
   else if (fx === 'grid') {                                       // 三分线 + 交点；主体在右上交点附近
     vg.strokeStyle = 'rgba(255,255,255,.7)'; vg.lineWidth = 1; vg.setLineDash([4, 4]);
