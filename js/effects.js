@@ -491,6 +491,10 @@ FX.push(
    how:['Log 曲线把十几档动态范围压进 10 bit：直接看发灰、饱和度低，但高光暗部都还在，留给调色','A log curve squeezes a dozen-plus stops into 10 bits: it looks flat and washed out, but highlights and shadows are kept for grading']},
   {id:'vlut', cam:[3.2, 4.2, 6.5], look:[-.4, 1, 0], cat:'video', zh:'Log + LUT', en:'Log + LUT', lens:0, f:85, s:3, N:4, t:1/60, fx:'vlut',
    how:['套厂家的还原 LUT（如 S-Log3 → Rec.709）再调色：对比和颜色回来了，暗部和高光可以按需要拉','Apply the maker\'s LUT (e.g. S-Log3 → Rec.709) and grade: contrast and color return, and shadows and highlights can be pushed as needed']},
+  {id:'vflk', cam:[3.2, 4.2, 6.5], look:[-.4, 1, 0], cat:'video', zh:'频闪条纹', en:'Flicker banding', lens:0, f:85, s:3, N:2, t:1/250, dark:3, fx:'vflk',
+   how:['50 Hz 电网下的 LED / 日光灯每秒亮暗 100 次；卷帘快门逐行曝光，快门 1/250 s 只截到半个闪烁周期，每行亮度不同，就出暗条纹，帧率和闪烁对不上时条纹还会滚动。拖快门看：越短条纹越深','On a 50 Hz grid, LED and fluorescent lights pulse 100 times a second; a rolling shutter exposes row by row, and at 1/250 s each row catches only part of a flicker cycle, so rows differ and dark bands appear, rolling when frame rate and flicker do not line up. Drag the shutter: shorter means deeper bands']},
+  {id:'vflk60', cam:[3.2, 4.2, 6.5], look:[-.4, 1, 0], cat:'video', zh:'快门对上灯光', en:'Shutter matched to the lights', lens:0, f:85, s:3, N:4, t:1/60, dark:3, fx:'vflk60',
+   how:['60 Hz 地区灯光每秒闪 120 次，1/60 s 正好包住两个完整周期，每行收到的光一样多，条纹消失。50 Hz 地区（中国、欧洲）要用 1/50 或 1/100 s，帧率用 25p / 50p','On a 60 Hz grid lights pulse 120 times a second; 1/60 s holds exactly two cycles, every row gets the same light and the bands vanish. On 50 Hz grids (China, Europe) use 1/50 or 1/100 s with 25p / 50p']},
 );
 
 /* 3D：机顶闪光灯 + 闪光脉冲；机身里的旋转快门盘（开口 = 快门角）；镜头前的 ND 镜 */
@@ -526,7 +530,7 @@ const hazeMat = new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(hazeCv
 [1.6, 2.4, 4, 6].forEach(d => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4 * K, 4.27 * K), hazeMat); m.rotation.y = Math.PI / 2; m.position.x = sx(d); m.raycast = () => {}; hazeG.add(m); });
 flashG.visible = shutG.visible = ndG.visible = cplG.visible = hazeG.visible = false;
 let discAng = -1;
-const VFPS = {v30: [30, 1], vnd: [30, 1], vlog: [30, 1], vlut: [30, 1], v120: [120, 4]};   // 拍摄帧率、慢放倍数（按 30p 播；快门档位是 1/60、1/250…，配 30p、120p 正好 180°）
+const VFPS = {v30: [30, 1], vnd: [30, 1], vlog: [30, 1], vlut: [30, 1], v120: [120, 4], vflk: [30, 1], vflk60: [30, 1]};   // 拍摄帧率、慢放倍数（按 30p 播；快门档位是 1/60、1/250…，配 30p、120p 正好 180°）
 const FLASH = {fill: 1, direct: 1, slowsync: 1, front: 1, rear: 1, hss: 1};
 /* 闪光时刻：一个 2 s 周期里快门开 0.1–1.3 s；前帘在开头闪，后帘在结尾闪，高速同步整段连闪 */
 const flashAt = (fx, ph) => fx === 'hss' ? ph > .1 && ph < 1.3 && ph % .08 < .03 ? 0 : -1 : ph - (fx === 'rear' ? 1.3 : .1);
@@ -565,6 +569,13 @@ drawVF = function (t) {
     const [fps, slow] = VFPS[fx], tp = Math.floor(t * 30) / 30;   // 播放按 30p 一帧帧跳
     drawVF2(tp / slow);
     if (!('filter' in vg)) return;
+    if (fx === 'vflk' || fx === 'vflk60') {                     // 每行亮度 = 这一行曝光时间窗里灯光亮度的平均：光 ∝ 1 + m·cos(2πf·τ)，平均 = 1 + m·sinc(πft)·cos(2πf(s + t/2))
+      const f = fx === 'vflk60' ? 120 : 100, T = st.t, m = .6, x = Math.PI * f * T, sc = Math.sin(x) / x, top = 1 + m * Math.abs(sc), tr = 1 / 60;   // tr：从第一行读到最后一行的时间
+      for (let y = 0; y < HH; y += 2) { const s0 = tp + y / HH * tr, b = (1 + m * sc * Math.cos(2 * Math.PI * f * (s0 + T / 2))) / top;
+        if (b < .995) { vg.fillStyle = `rgba(0,0,0,${(1 - b).toFixed(3)})`; vg.fillRect(0, y, W, 2); } }
+      const msg = `${en ? 'Lights' : '灯光'} ${f} Hz · 1/${Math.round(1 / T)} s · ${en ? 'band depth' : '条纹深度'} ${Math.round(2 * m * Math.abs(sc) / top * 100)}%`;
+      vg.font = '11px system-ui, sans-serif'; vg.fillStyle = 'rgba(0,0,0,.6)'; vg.fillRect(6, HH - 24, vg.measureText(msg).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(msg, 10, HH - 12);
+    }
     if (fx === 'vlog' || fx === 'vlut') { fxG.clearRect(0, 0, W, HH); fxG.drawImage(vf, 0, 0);
       vg.filter = fx === 'vlog' ? 'contrast(.58) saturate(.5) brightness(1.18)' : 'contrast(1.12) saturate(1.15)'; vg.drawImage(fxTmp, 0, 0); vg.filter = 'none';
       if (fx === 'vlut') { vg.globalCompositeOperation = 'soft-light'; vg.globalAlpha = .18; vg.fillStyle = '#ff9a4a'; vg.fillRect(0, HH * .45, W, HH * .55); vg.fillStyle = '#1aa0b0'; vg.fillRect(0, 0, W, HH * .45); vg.globalAlpha = 1; vg.globalCompositeOperation = 'source-over'; } }
