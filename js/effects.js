@@ -52,6 +52,12 @@ const FX = [
    how:['暗处 B 门曝光 10–30 s，拿灯在主体前画：光走过的路都留在照片里，人穿深色衣服不会留影','Bulb exposure of 10–30 s in the dark, draw with a light in front of the subject: its whole path stays in the photo, a person in dark clothes leaves no trace']},
   {id:'lapse', cam:[-36, 14, 130], look:[-24, 10, 0], cat:'motion', zh:'延时摄影', en:'Time-lapse', lens:3, f:50, s:3, N:8, t:1/250, fx:'lapse',
    how:['间隔 2–10 s 拍几百张，合成视频：几小时的太阳东升西落压成几秒；曝光和白平衡要锁定','Shoot hundreds of frames 2–10 s apart and make a video: hours of sunrise to sunset in seconds; lock exposure and white balance']},
+  {id:'afs', cat:'motion', zh:'单次对焦', en:'Single AF (AF-S)', lens:0, f:100, s:3, N:2.8, t:1/1000, fx:'afs',
+   how:['单次对焦（AF-S / One Shot）：半按对上就锁定，之后主体怎么动都不再调整（小球跑出框，框也不跟）；适合静物、风光、摆拍。对完再转机位构图，焦平面会跟着转（余弦误差），大光圈近拍要小心','Single AF (AF-S / One Shot): half-press locks focus once it is found and never adjusts again however the subject moves (the ball leaves the box and the box stays put); for still life, landscapes and posed shots. Recomposing after focusing swings the focal plane (cosine error), which matters wide open up close']},
+  {id:'afc', cat:'motion', zh:'连续对焦 + 追踪', en:'Continuous AF + tracking', lens:0, f:100, s:3, N:2.8, t:1/1000, fx:'afc',
+   how:['连续对焦（AF-C / AI Servo）+ 追踪：半按期间一直在对，框跟着主体走，相机还会预测下一刻主体在哪；拍运动、儿童、宠物都用它。多数相机默认对不上也会放快门（释放优先）','Continuous AF (AF-C / AI Servo) + tracking: focus keeps adjusting while half-pressed, the box follows the subject and the camera predicts where it will be next; the mode for sports, children and pets. Most cameras fire even if focus is not confirmed (release priority)']},
+  {id:'eyeaf', cat:'motion', zh:'眼部识别', en:'Eye AF', lens:0, f:100, s:3, N:2.8, t:1/1000, fx:'eyeaf',
+   how:['主体识别 / 眼部识别：神经网络先找出人、动物、车，再把焦点锁到眼睛上；大光圈人像景深只有几厘米，对在眼睛还是鼻尖差别很大。侧脸、墨镜、头发挡眼时可能跳到别处','Subject / eye detection: a neural network finds people, animals or vehicles, then locks onto the eye; a wide-open portrait has only a few centimetres of depth of field, so eye versus nose tip matters. Profiles, sunglasses or hair over the eyes can make it jump elsewhere']},
   {id:'highkey', grp:1, cat:'light', zh:'高调', en:'High key', lens:0, f:85, s:3, N:2.8, t:1/250, ev:1.5, fx:'highkey',
    how:['曝光 +1 到 +2 档、背景打亮、少阴影：画面明亮轻盈，主体别过曝','+1 to +2 EV, bright background, few shadows: light and airy, keep the subject from clipping']},
   {id:'lowkey', grp:1, cat:'light', zh:'低调', en:'Low key', lens:0, f:85, s:3, N:4, t:1/250, ev:-2, fx:'lowkey',
@@ -419,6 +425,14 @@ drawVF = function (t) {
     vg.drawImage(br2Cv, 0, 0);
     fxSplit(fxEn() ? ['Nervous: bright rims', 'Smooth: bright centers'] : ['二线性：光斑亮边', '柔和：光斑亮心']);
   }
+  else if (fx === 'afs' || fx === 'afc' || fx === 'eyeaf') {      // 对焦框：单次对焦锁在画面中间，连续对焦 + 追踪跟着小球（略有延迟），眼部识别套在脸和眼睛上
+    const p = img(st.f, 3) / 3 * PX, bx = cx + ballX(t) * p, by = cy + .1 * p, s = .07 * p, en = fxEn();
+    afX = fx === 'afc' ? afX + (bx - afX) * .3 : cx;
+    if (fx === 'eyeaf') { afBox(cx - .11 * p, cy - .23 * p, .22 * p, .22 * p, '#5fe08a'); afBox(cx + .015 * p, cy - .155 * p, .05 * p, .04 * p, '#5fe08a'); }
+    else afBox(afX - s, by - s, 2 * s, 2 * s, fx === 'afc' || Math.abs(bx - cx) < s ? '#5fe08a' : 'rgba(255,255,255,.75)');
+    const msg = {afs: en ? 'AF-S: locked, the box stays put' : 'AF-S：对上就锁定，框不跟', afc: en ? 'AF-C + tracking: the box follows' : 'AF-C + 追踪：框跟着走', eyeaf: en ? 'Eye AF: locked on the eye' : '眼部识别：锁在眼睛上'}[fx];
+    vg.font = '11px system-ui, sans-serif'; vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(6, 6, vg.measureText(msg).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(msg, 10, 18);
+  }
 };
 /* 左右对比：fxHalf 把 fxTmp（原图）按 filter 画到 x0 右边；fxSplit 画分界线和两个角标 */
 const fxHalf = (x0, f) => { vg.save(); vg.beginPath(); vg.rect(x0, 0, W - x0, HH); vg.clip(); vg.filter = f; vg.drawImage(fxTmp, 0, 0); vg.filter = 'none'; vg.restore(); };
@@ -426,6 +440,9 @@ const fxSplit = ([a, b]) => {
   vg.fillStyle = 'rgba(255,255,255,.85)'; vg.fillRect(W / 2 - .5, 0, 1, HH); vg.font = '11px system-ui, sans-serif';
   [[a, 6], [b, W / 2 + 6]].forEach(([s, x]) => { vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(x, 6, vg.measureText(s).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(s, x + 4, 18); });
 };
+let afX = W / 2;
+const afBox = (x, y, w, h, c) => { const k = Math.min(w, h) * .3; vg.strokeStyle = c; vg.lineWidth = 2;   // 只画四个角，像相机里的对焦框
+  [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([X, Y, a, b]) => { vg.beginPath(); vg.moveTo(X + a * k, Y); vg.lineTo(X, Y); vg.lineTo(X, Y + b * k); vg.stroke(); }); };
 const CPLW = .6;   // 偏振镜转速 rad/s，3D 和取景器共用
 const brCv = mkCanvas(W, HH), brG = brCv.getContext('2d'), br2Cv = mkCanvas(W, HH), br2G = br2Cv.getContext('2d');   // 二线性焦外：清楚的树枝、糊开后的树枝
 const BRANCH = [[[0, .2], [.2, .27], [.42, .22], [.62, .3], [.82, .23], [1, .29]], [[.28, .25], [.34, .08]], [[.68, .28], [.74, .1]], [[.12, .24], [.08, .1]]];
