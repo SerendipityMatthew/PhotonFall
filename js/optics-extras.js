@@ -60,6 +60,26 @@ function applyFmt(){const [zh,enName,w,h]=FMTS[fmtI],k=Math.hypot(36,24)/Math.hy
    :en?`${enName}: crop factor ${k.toFixed(2)}. The same lens only sees the framed area, like ${r1(f*k)}mm on full frame. To match this ${r1(f)}mm f/${N} shot's view and depth of field you need ${r1(f/k)}mm f/${r1(N/k)}. Same f-number, shutter and ISO give the same brightness, but ${(k*k).toFixed(1)}× less total light, so about ${k.toFixed(1)}× more visible noise.`
    :`${zh}：裁切系数 ${k.toFixed(2)}。同一支镜头装上去只拍到框里那块，视角相当于全画幅 ${r1(f*k)}mm。要拍出现在这张（${r1(f)}mm f/${N}）的视角和景深，要用 ${r1(f/k)}mm f/${r1(N/k)}。光圈、快门、ISO 一样时画面一样亮，但总光量少 ${(k*k).toFixed(1)} 倍，噪声看起来约多 ${k.toFixed(1)} 倍。`;
   if(o.textContent!==s)o.textContent=s;}
+/* 微距：景深 ≈ 2·N·c·(1+m)/m²（c = 0.03 mm），有效光圈 Ne = N·(1+m)（光瞳放大率按 1），艾里斑直径 = 2.44·λ·Ne（λ = 0.55 µm）对比 3.76 µm 像素 */
+const MACRO_NS=[2.8,4,5.6,8,11,16,22];
+function drawMacro(){const c=cx2('macro'),W=320,H=200,m=+$('mm').value,N=MACRO_NS[+$('mN').value],en=typeof getLang==='function'&&getLang()==='en';
+  const dof=n=>2*n*.03*(1+m)/(m*m), airy=n=>2.44*.55*n*(1+m), nMin=2.8,nMax=22, yMin=Math.log10(.05),yMax=Math.log10(50);
+  const px=n=>36+(Math.log(n/nMin)/Math.log(nMax/nMin))*(W-50), py=d=>H-26-(Math.log10(Math.min(50,Math.max(.05,d)))-yMin)/(yMax-yMin)*(H-40);
+  c.fillStyle=PAL.paper;c.fillRect(0,0,W,H);
+  const nd=7.5/(2.44*.55*(1+m));   // 艾里斑超过 2 个像素（7.5 µm）时的标称光圈
+  if(nd<nMax){c.fillStyle='#ece4d4';c.fillRect(px(Math.max(nMin,nd)),14,W-14-px(Math.max(nMin,nd)),H-40);c.fillStyle=PAL.dim;c.font=FONT;const t=en?`diffraction softens from f/${Math.max(nMin,nd).toFixed(1)}`:`f/${Math.max(nMin,nd).toFixed(1)} 起衍射开始变软`;c.fillText(t,Math.min(px(Math.max(nMin,nd))+4,W-14-c.measureText(t).width),26);}
+  c.strokeStyle=PAL.grid;c.lineWidth=1;c.font=FONT;c.fillStyle=PAL.dim;
+  [.1,1,10].forEach(d=>{c.beginPath();c.moveTo(36,py(d));c.lineTo(W-14,py(d));c.stroke();c.fillText(d<1?d.toFixed(1):String(d),4,py(d)+4);});
+  MACRO_NS.forEach(n=>c.fillText('f/'+n,px(n)-10,H-10));
+  c.strokeStyle=PAL.accent;c.lineWidth=2;c.beginPath();for(let i=0;i<=60;i++){const n=nMin*(nMax/nMin)**(i/60);i?c.lineTo(px(n),py(dof(n))):c.moveTo(px(n),py(dof(n)));}c.stroke();
+  c.fillStyle=PAL.accent;c.beginPath();c.arc(px(N),py(dof(N)),4,0,7);c.fill();
+  c.fillStyle=PAL.ink;c.fillText(en?'depth of field (mm, log)':'景深（mm，对数轴）',40,12);
+  $('mmo').textContent=`${m.toFixed(2)}× (1:${(1/m).toFixed(m<1?1:2)})`;$('mNo').textContent='f/'+N;
+  const Ne=N*(1+m),loss=2*Math.log2(1+m),d=dof(N),a=airy(N),r1=v=>v<1?v.toFixed(2):v.toFixed(1);
+  $('macroo').textContent=en?`Effective aperture f/${Ne.toFixed(1)}, ${loss.toFixed(1)} stops of light lost. Total depth of field ${r1(d)} mm. Airy disk ${a.toFixed(1)} µm, about ${(a/3.76).toFixed(1)} pixels.`
+    :`有效光圈 f/${Ne.toFixed(1)}，比标称少 ${loss.toFixed(1)} 档光。总景深 ${r1(d)} mm。艾里斑直径 ${a.toFixed(1)} µm，约 ${(a/3.76).toFixed(1)} 个像素。`;}
+$('mm').oninput=$('mN').oninput=drawMacro;
+drawMacro();
 /* 对焦呼吸读数：对焦处像距 v = f·s/(s−f)，视角约按 f/v 缩小 */
 function breathText(){const f=st.f,v=img(f,st.s),en=typeof getLang==='function'&&getLang()==='en',k=((1-f/v)*100).toFixed(1);
   return en?`Focused at ${st.s.toFixed(2)} m: image distance ${v.toFixed(1)} mm, view ${k}% narrower than at infinity`:`对焦 ${st.s.toFixed(2)} m：像距 ${v.toFixed(1)} mm，视角比对无限远窄 ${k}%`;}

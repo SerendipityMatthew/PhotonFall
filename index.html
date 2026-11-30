@@ -223,6 +223,11 @@
       <canvas id="gamut" class="pc" width="320" height="300" aria-label="CIE xy 色度图：sRGB / P3 / Rec.2020 色域三角形对比"></canvas>
       <div class="cap">CIE 1931 xy 色度图。马蹄形是人眼能看到的全部颜色；三角形是某色域能覆盖的子集。点标签切换显示。</div>
     </div>
+    <div id="macrowrap" data-pn hidden>
+      <div class="ctl" style="border:0;padding:0"><label for="mm"><span data-i18n="macroM">放大倍率</span> <output id="mmo"></output><input id="mm" type="range" min="0.1" max="2" step="0.05" value="1"></label><label for="mN"><span data-i18n="macroN">光圈（镜头上标的）</span> <output id="mNo"></output><input id="mN" type="range" min="0" max="6" step="1" value="3"></label></div>
+      <canvas id="macro" class="pc" width="320" height="200" aria-label="微距：景深随光圈变化，衍射开始变软的区域标灰"></canvas>
+      <div class="cap" id="macroo"></div>
+    </div>
     <div id="bandwrap" data-pn hidden>
       <div class="row" id="bandbits"><button type="button" data-bits="6" aria-pressed="false">6 bit</button><button type="button" data-bits="8" aria-pressed="true">8 bit</button><button type="button" data-bits="10" aria-pressed="false">10 bit</button><button type="button" data-bits="12" aria-pressed="false">12 bit</button></div>
       <label class="chk"><input type="checkbox" id="banddith"> <span data-i18n="bandDither">量化前加抖动</span></label>
