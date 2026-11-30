@@ -54,3 +54,22 @@ PANIM.shutwrap=t=>{const c=cx2('shc'),Wc=330,Hc=180,pw=155,ph=120,top=24,T=3,cyc
     if(!m&&rd<1){c.fillStyle=PAL.cyan;c.fillRect(x0,top+rows,pw,2);}c.restore();});
   c.fillStyle=PAL.dim;c.font=FONT;c.fillText('一根竖着的黄条在快速右移；青线是正在读出的那一行',0,Hc-8);};
 {const c=cx2('shc'),Wc=330,Hc=180;c.fillStyle=PAL.paper;c.fillRect(0,0,Wc,Hc);} // 初始底色
+
+/* ISO 不变性：输入端读出噪声 σ(ISO) = √(σ前² + (σ后·100/ISO)²)，满阱按 ISO 缩小（ISO 每翻一倍高光余量少一档），动态范围 = log2(满阱 / σ) */
+const ISO_SENS=[{zh:'ISO 无关型',en:'ISO-invariant',c:'#2f8f5b',pre:1.5,post:1.5},{zh:'非 ISO 无关型',en:'Not ISO-invariant',c:'#c8502d',pre:1.5,post:25},{zh:'双转换增益',en:'Dual conversion gain',c:'#5a6fd8',pre:3,post:2,dcg:640}];
+const ISO_FW=50000, isoSig=(s,iso)=>Math.hypot(s.dcg&&iso>=s.dcg?1:s.pre,s.post*100/iso), isoDR=(s,iso)=>Math.log2(ISO_FW*100/iso/isoSig(s,iso));
+function drawIsoInv(){const c=cx2('isoinv'),W=320,H=210,X=100*2**+$('isoX').value,en=typeof getLang==='function'&&getLang()==='en';
+  const px=iso=>40+Math.log2(iso/100)/7*(W-56), py=d=>H-28-(d-6)/(15-6)*(H-48);
+  c.fillStyle=PAL.paper;c.fillRect(0,0,W,H);c.font=FONT;c.strokeStyle=PAL.grid;c.lineWidth=1;c.fillStyle=PAL.dim;
+  [8,10,12,14].forEach(d=>{c.beginPath();c.moveTo(40,py(d));c.lineTo(W-16,py(d));c.stroke();c.fillText(String(d),20,py(d)+4);});
+  [100,400,1600,6400].forEach(iso=>c.fillText(String(iso),px(iso)-12,H-12));
+  c.fillStyle=PAL.ink;c.fillText(en?'dynamic range (stops)':'动态范围（档）',44,12);
+  c.strokeStyle='#999';c.setLineDash([3,3]);c.beginPath();c.moveTo(px(X),18);c.lineTo(px(X),H-28);c.stroke();c.setLineDash([]);
+  ISO_SENS.forEach((s,k)=>{c.strokeStyle=s.c;c.lineWidth=2;c.beginPath();for(let i=0;i<=140;i++){const iso=100*2**(i/20);i?c.lineTo(px(iso),py(isoDR(s,iso))):c.moveTo(px(iso),py(isoDR(s,iso)));}c.stroke();
+    c.fillStyle=s.c;c.fillText(en?s.en:s.zh,W-16-c.measureText(en?s.en:s.zh).width,24+k*13);});
+  $('isoXo').textContent='ISO '+X;
+  const r=s=>(isoSig(s,100)/isoSig(s,X)).toFixed(1), lost=Math.log2(X/100).toFixed(0);
+  $('isoinvo').textContent=en?`At ISO ${X}, shooting at ISO 100 and brightening ${X/100}× in post leaves shadow noise ${r(ISO_SENS[0])}× the in-camera ISO ${X} level on the ISO-invariant sensor, ${r(ISO_SENS[1])}× on the other. Either way the highlights have ${lost} stops less headroom than at ISO 100.`
+    :`用 ISO ${X} 时：ISO 100 拍、后期提亮 ${X/100} 倍，暗部噪声是机内直接用 ISO ${X} 的 ${r(ISO_SENS[0])} 倍（ISO 无关型）、${r(ISO_SENS[1])} 倍（非 ISO 无关型）。不管哪种，高光余量都比 ISO 100 少 ${lost} 档。`;}
+$('isoX').oninput=drawIsoInv;
+drawIsoInv();

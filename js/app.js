@@ -103,6 +103,7 @@ function go(i) {
   if ((s.pn || []).includes('pdafwrap')) drawPdaf();
   if ((s.pn || []).includes('snrwrap')) drawSnr();
   if ((s.pn || []).includes('macrowrap')) drawMacro();
+  if ((s.pn || []).includes('isowrap')) drawIsoInv();
   if ((s.pn || []).includes('reflwrap')) drawRefl();
   fxStep(s);
 
