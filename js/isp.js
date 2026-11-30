@@ -75,6 +75,16 @@ document.querySelectorAll('[data-hdr]').forEach(b=>{b.setAttribute('aria-pressed
 if($('hdrLw')){$('hdrLw').oninput=()=>{hlgLw=+$('hdrLw').value;const g=1.2+.42*Math.log10(hlgLw/1000);$('hdrLwo').textContent=`${hlgLw} nits, γ=${g.toFixed(2)}`;drawHdr();};}
 drawHdr();
 
+/* 色彩断层：一段暗天空渐变按 bits 量化（可加 ±半级抖动），上半原样显示，下半把对比拉 4 倍（模拟后期调色）再按 8 bit 屏幕显示 */
+let bandBits=8;
+function drawBand(){const c=$('band').getContext('2d'),W=320,H=120,im=c.createImageData(W,H),d=im.data,L=2**bandBits-1,dith=$('banddith').checked;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const s=.1+.06*x/(W-1),q=Math.round((s+(dith?(Math.random()-.5)/L:0))*L)/L,v=y<H/2?q*2.4:Math.min(1,Math.max(0,(q-.1)*4+.35)),i=(y*W+x)*4;
+    d[i]=v*140;d[i+1]=v*190;d[i+2]=v*255;d[i+3]=255;}
+  c.putImageData(im,0,0);c.fillStyle='rgba(255,255,255,.9)';c.fillRect(0,H/2-.5,W,1);}
+document.querySelectorAll('[data-bits]').forEach(b=>b.onclick=()=>{bandBits=+b.dataset.bits;document.querySelectorAll('[data-bits]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawBand();});
+$('banddith').onchange=drawBand;
+drawBand();
+
 /* ---------- 图像编码模拟器：JPEG 质量 + 色度亚采样 → 画质 / 文件大小 ---------- */
 let codecChroma='420';                                                                          // 色度亚采样模式（视觉演示，浏览器 toDataURL 不接受此参数）
 /* BT.709 RGB ↔ YCbCr，然后按模式把 Cb/Cr 下采样再平铺 */

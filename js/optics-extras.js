@@ -46,6 +46,10 @@ function applyAb(){const id=vg.getImageData(0,0,W,HH),s=id.data,o=vg.createImage
     for(let c=0;c<3;c++){const m=sd*(c===0?1+ca:c===2?1-ca:1),sx=Math.round(W/2+u*m*R),sy=Math.round(HH/2+v*m*R);d[i+c]=sx<0||sy<0||sx>=W||sy>=HH?0:s[(sy*W+sx)*4+c]*fall;}d[i+3]=255;}
   vg.putImageData(o,0,0);}
 $('abon').onchange=()=>{st.ab=!!STEPS[step].ab&&$('abon').checked;};
+$('bron').onchange=()=>{st.br=(STEPS[step].pn||[]).includes('breathwrap')&&$('bron').checked;rebuild();};
+/* 对焦呼吸读数：对焦处像距 v = f·s/(s−f)，视角约按 f/v 缩小 */
+function breathText(){const f=st.f,v=img(f,st.s),en=typeof getLang==='function'&&getLang()==='en',k=((1-f/v)*100).toFixed(1);
+  return en?`Focused at ${st.s.toFixed(2)} m: image distance ${v.toFixed(1)} mm, view ${k}% narrower than at infinity`:`对焦 ${st.s.toFixed(2)} m：像距 ${v.toFixed(1)} mm，视角比对无限远窄 ${k}%`;}
 
 /* ---------- 取景器辅助：峰值对焦、斑马纹、直方图（都按取景器里最终的像素算） ---------- */
 const AID={h:$('aidhist'),z:$('aidzebra'),p:$('aidpeak')}, aidBins=new Uint32Array(64), aidL=new Uint8Array(W*HH), PEAK=70, ZEBRA=245;
