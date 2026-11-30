@@ -74,6 +74,10 @@ const FX = [
    how:['黑白模式；后期用红色通道压暗蓝天、提亮皮肤，层次更强','Monochrome mode; in post use the red channel to darken blue sky and brighten skin for more separation']},
   {id:'film', grp:2, cat:'light', zh:'胶片感', en:'Film look', lens:0, f:85, s:3, N:2.8, t:1/250, fx:'film',
    how:['胶片模拟或 LUT：暗部略抬、高光柔和、偏一点暖、加颗粒和暗角','Film simulation or LUT: lifted blacks, soft highlights, a little warmth, grain and vignette']},
+  {id:'mixed', grp:2, cat:'light', zh:'混合光', en:'Mixed lighting', lens:0, f:85, s:3, N:2.8, t:1/250, fx:'mixed',
+   how:['室内钨丝灯（约 2700–3200 K）加窗外日光（约 5500 K）：白平衡只能顾一边，定在日光则灯光一侧发橙（左），定在钨丝灯则窗光一侧发蓝。办法：关掉一种光、给灯加蓝色滤纸（CTB）或给闪光加橙色滤纸（CTO）把色温统一，或者干脆把暖色留作氛围','Indoor tungsten (about 2700–3200 K) plus window daylight (about 5500 K): white balance can only suit one; set daylight and the lamp side turns orange (left), set tungsten and the window side turns blue. Fixes: switch one off, gel the lamp blue (CTB) or the flash orange (CTO) so the temperatures match, or keep the warmth as mood']},
+  {id:'graycard', grp:2, cat:'light', zh:'灰卡定白平衡', en:'Gray-card white balance', lens:0, f:85, s:3, N:2.8, t:1/250, fx:'graycard',
+   how:['大片草地或彩色墙会把自动白平衡带偏：它默认整个画面平均下来该是灰的，就往反方向补色，草多就偏品红（左，连灰卡都染了色）。拍一张 18% 灰卡，用它定自定义白平衡或后期用吸管点一下，颜色就准了（右）','Large areas of grass or a colored wall pull auto white balance off: it assumes the frame averages to gray and compensates the other way, so lots of grass pushes everything magenta (left, even the gray card is tinted). Shoot an 18% gray card and use it for custom white balance or the eyedropper in post, and color comes out right (right)']},
   {id:'flare', grp:0, cam:[-16, 9, 62], look:[0, 3, 0], cat:'light', zh:'眩光', en:'Lens flare', lens:3, f:55, s:3, N:5.6, t:1/500, fx:'flare',
    how:['让太阳在画面边缘，选镀膜少的老镜头：光在镜片之间来回反射，沿一条线出现光斑','Put the sun at the frame edge and use a lightly coated lens: light bounces between elements and leaves ghosts along a line']},
   {id:'haze', grp:3, cam:[-16, 7, 26], look:[-27, 1, 0], cat:'light', zh:'发闷', en:'Hazy and flat', lens:0, f:85, s:3, N:5.6, t:1/250, fx:'haze',
@@ -424,6 +428,18 @@ drawVF = function (t) {
     br2G.globalCompositeOperation = 'source-over';
     vg.drawImage(br2Cv, 0, 0);
     fxSplit(fxEn() ? ['Nervous: bright rims', 'Smooth: bright centers'] : ['二线性：光斑亮边', '柔和：光斑亮心']);
+  }
+  else if (fx === 'mixed') {                                      // 白平衡定在日光：左边钨丝灯照到的一侧发橙，往右过渡到窗光的中性
+    const g = vg.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(255,150,60,.75)'); g.addColorStop(.6, 'rgba(255,150,60,0)');
+    vg.globalCompositeOperation = 'multiply'; vg.fillStyle = g; vg.fillRect(0, 0, W, HH); vg.globalCompositeOperation = 'source-over';   // 压掉蓝绿分量 = 偏橙
+    const msg = fxEn() ? 'WB set to daylight: lamp side turns orange' : '白平衡定在日光：灯光一侧发橙';
+    vg.font = '11px system-ui, sans-serif'; vg.fillStyle = 'rgba(0,0,0,.55)'; vg.fillRect(6, 6, vg.measureText(msg).width + 8, 17); vg.fillStyle = '#fff'; vg.fillText(msg, 10, 18);
+  }
+  else if (fx === 'graycard') {                                   // 画面里放一张 18% 灰卡；左半边自动白平衡被草地带偏成品红，右半边按灰卡定白
+    const p = img(st.f, 3) / 3 * PX;
+    vg.fillStyle = '#767676'; vg.fillRect(cx - .32 * p, cy - .02 * p, .1 * p, .13 * p); vg.fillRect(cx + .22 * p, cy - .02 * p, .1 * p, .13 * p);
+    vg.save(); vg.beginPath(); vg.rect(0, 0, cx, HH); vg.clip(); vg.globalCompositeOperation = 'soft-light'; vg.fillStyle = 'rgba(255,60,220,.55)'; vg.fillRect(0, 0, cx, HH); vg.restore();
+    fxSplit(fxEn() ? ['Auto WB: pulled by the grass', 'Gray card: neutral'] : ['自动白平衡：被草地带偏', '灰卡定白：中性']);
   }
   else if (fx === 'afs' || fx === 'afc' || fx === 'eyeaf') {      // 对焦框：单次对焦锁在画面中间，连续对焦 + 追踪跟着小球（略有延迟），眼部识别套在脸和眼睛上
     const p = img(st.f, 3) / 3 * PX, bx = cx + ballX(t) * p, by = cy + .1 * p, s = .07 * p, en = fxEn();
