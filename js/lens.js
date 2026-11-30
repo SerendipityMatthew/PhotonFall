@@ -230,6 +230,6 @@ function drawVF(t){const f=st.f, cx=W/2, cy=HH/2, pd=st.pd||0, ppm=d=>pd?img(85,
   p=ppm(1.2);sg.filter=bl(0);const leaves=(c,dr)=>{sg.fillStyle=c;[[0,0],[.04,-.05],[-.035,-.035],[.005,-.08]].forEach(([a,b])=>{sg.beginPath();sg.arc(cx+(-.1+a)*p,cy+(.08+b)*p,.057*p+dr,0,7);sg.fill();});};
   if(st.ab&&coc(0)*PX>2)leaves(fr(0),Math.min(4,coc(0)*PX*.2));leaves(ink('#3fa55a'),0);sg.filter='none';
   vg.globalCompositeOperation='source-over';vg.globalAlpha=1;vg.filter=canBlur?`brightness(${st.gain.toFixed(3)})`:'none';vg.drawImage(sc,0,0);vg.filter='none';
-  vg.globalCompositeOperation='overlay';vg.globalAlpha=Math.min(.75,.035*Math.sqrt(st.iso/100)*2)*(st.nf||1); /*st.nf：多帧合成后噪声降到 1/√N */ vg.drawImage(noise,-Math.random()*W,-Math.random()*HH);vg.globalAlpha=1;vg.globalCompositeOperation='source-over';if(st.ab)applyAb();if(st.aid)applyAids(t);if(st.br){const o=$('bro'),s=breathText();if(o.textContent!==s)o.textContent=s;}}
+  vg.globalCompositeOperation='overlay';vg.globalAlpha=Math.min(.75,.035*Math.sqrt(st.iso/100)*2)*(st.nf||1); /*st.nf：多帧合成后噪声降到 1/√N */ vg.drawImage(noise,-Math.random()*W,-Math.random()*HH);vg.globalAlpha=1;vg.globalCompositeOperation='source-over';if(st.ab)applyAb();if(st.aid)applyAids(t);if(st.br){const o=$('bro'),s=breathText();if(o.textContent!==s)o.textContent=s;}if(st.fmt)applyFmt();}
 let shot=null;                                                                // 拍照动画：关 → 开 t → 关 → 开
 $('shoot').onclick=()=>{if(!shot)shot={t:0,open:.3+Math.min(1.2,st.t*4.8),done:false};};

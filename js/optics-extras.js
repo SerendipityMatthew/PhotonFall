@@ -47,6 +47,19 @@ function applyAb(){const id=vg.getImageData(0,0,W,HH),s=id.data,o=vg.createImage
   vg.putImageData(o,0,0);}
 $('abon').onchange=()=>{st.ab=!!STEPS[step].ab&&$('abon').checked;};
 $('bron').onchange=()=>{st.br=(STEPS[step].pn||[]).includes('breathwrap')&&$('bron').checked;rebuild();};
+/* 画幅：取景器按全画幅 36×24 画，小画幅只拍到中间一块；读数按当前焦距、光圈换算 */
+const FMTS=[['全画幅','Full frame',36,24],['APS-C','APS-C',23.5,15.6],['M43','Micro Four Thirds',17.3,13],['1 英寸','1-inch',13.2,8.8],['手机主摄 1/1.3"','Phone main 1/1.3"',9.8,7.4]];
+let fmtI=1;
+document.querySelectorAll('[data-fmt]').forEach(b=>b.onclick=()=>{fmtI=+b.dataset.fmt;document.querySelectorAll('[data-fmt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+function applyFmt(){const [zh,enName,w,h]=FMTS[fmtI],k=Math.hypot(36,24)/Math.hypot(w,h),f=st.f,N=st.N,en=typeof getLang==='function'&&getLang()==='en';   // 裁切系数 = 对角线之比
+  if(fmtI){const rw=w/36*W,rh=h/24*HH,x0=(W-rw)/2,y0=(HH-rh)/2;
+    vg.fillStyle='rgba(0,0,0,.5)';vg.fillRect(0,0,W,y0);vg.fillRect(0,y0+rh,W,HH-y0-rh);vg.fillRect(0,y0,x0,rh);vg.fillRect(x0+rw,y0,W-x0-rw,rh);
+    vg.strokeStyle='#ffd166';vg.lineWidth=1.5;vg.setLineDash([5,4]);vg.strokeRect(x0,y0,rw,rh);vg.setLineDash([]);
+    vg.font='11px system-ui, sans-serif';vg.fillStyle='#ffd166';vg.fillText(en?enName:zh,x0,y0-5);}
+  const o=$('fmto'),r1=v=>v.toFixed(v<10?1:0),s=!fmtI?(en?`Full frame (36 × 24 mm) is the reference. Pick a smaller format to see what the same lens captures on it.`:`全画幅（36 × 24 mm）是基准。点小一点的画幅，看同一支镜头装上去拍到多少。`)
+   :en?`${enName}: crop factor ${k.toFixed(2)}. The same lens only sees the framed area, like ${r1(f*k)}mm on full frame. To match this ${r1(f)}mm f/${N} shot's view and depth of field you need ${r1(f/k)}mm f/${r1(N/k)}. Same f-number, shutter and ISO give the same brightness, but ${(k*k).toFixed(1)}× less total light, so about ${k.toFixed(1)}× more visible noise.`
+   :`${zh}：裁切系数 ${k.toFixed(2)}。同一支镜头装上去只拍到框里那块，视角相当于全画幅 ${r1(f*k)}mm。要拍出现在这张（${r1(f)}mm f/${N}）的视角和景深，要用 ${r1(f/k)}mm f/${r1(N/k)}。光圈、快门、ISO 一样时画面一样亮，但总光量少 ${(k*k).toFixed(1)} 倍，噪声看起来约多 ${k.toFixed(1)} 倍。`;
+  if(o.textContent!==s)o.textContent=s;}
 /* 对焦呼吸读数：对焦处像距 v = f·s/(s−f)，视角约按 f/v 缩小 */
 function breathText(){const f=st.f,v=img(f,st.s),en=typeof getLang==='function'&&getLang()==='en',k=((1-f/v)*100).toFixed(1);
   return en?`Focused at ${st.s.toFixed(2)} m: image distance ${v.toFixed(1)} mm, view ${k}% narrower than at infinity`:`对焦 ${st.s.toFixed(2)} m：像距 ${v.toFixed(1)} mm，视角比对无限远窄 ${k}%`;}

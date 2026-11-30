@@ -99,6 +99,7 @@ function go(i) {
   st.ab = !!s.ab && $('abon').checked;
   st.aid = (s.pn || []).includes('aidwrap');
   st.br = (s.pn || []).includes('breathwrap') && $('bron').checked;
+  st.fmt = (s.pn || []).includes('fmtwrap');
   if ((s.pn || []).includes('pdafwrap')) drawPdaf();
   if ((s.pn || []).includes('snrwrap')) drawSnr();
   if ((s.pn || []).includes('reflwrap')) drawRefl();
