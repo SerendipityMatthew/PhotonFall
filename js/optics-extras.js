@@ -80,6 +80,25 @@ function drawMacro(){const c=cx2('macro'),W=320,H=200,m=+$('mm').value,N=MACRO_N
     :`有效光圈 f/${Ne.toFixed(1)}，比标称少 ${loss.toFixed(1)} 档光。总景深 ${r1(d)} mm。艾里斑直径 ${a.toFixed(1)} µm，约 ${(a/3.76).toFixed(1)} 个像素。`;}
 $('mm').oninput=$('mN').oninput=drawMacro;
 drawMacro();
+/* 厂家格式的 MTF 图（示意模型）：MTF = 衍射 MTF(ν, N) × exp(−2π²σ²ν²)，像差弥散 σ 随光圈按 (1.4/N)² 变小、随像高变大，子午方向再大一些（像散） */
+const MTFR_NS=[1.4,2,2.8,4,5.6,11,16];
+const mtfRead=(nu,N,h,mer)=>{const x=nu*.00055*N,d=x>=1?0:2/Math.PI*(Math.acos(x)-x*Math.sqrt(1-x*x)),r=h/21.6,s=.003*(1.4/N)**2*(1+1.5*r*r)*(mer?1+.5*r*r:1);return d*Math.exp(-2*Math.PI**2*s*s*nu*nu);};
+function drawMtfRead(){const c=cx2('mtfr'),W=320,H=210,N=MTFR_NS[+$('mrN').value],en=typeof getLang==='function'&&getLang()==='en';
+  const px=h=>36+h/21.6*(W-52), py=m=>H-28-m*(H-46);
+  c.fillStyle=PAL.paper;c.fillRect(0,0,W,H);c.font=FONT;c.strokeStyle=PAL.grid;c.lineWidth=1;c.fillStyle=PAL.dim;
+  [0,.2,.4,.6,.8,1].forEach(m=>{c.beginPath();c.moveTo(36,py(m));c.lineTo(W-16,py(m));c.stroke();c.fillText(m.toFixed(1),8,py(m)+4);});
+  [0,5,10,15,20].forEach(h=>c.fillText(h+'',px(h)-4,H-12));
+  c.fillStyle=PAL.ink;c.fillText(en?'MTF vs image height (mm from center)':'MTF ↑　像高（离中心 mm）→',40,12);
+  [[10,'#2a5bd7'],[30,PAL.accent]].forEach(([nu,col])=>[0,1].forEach(mer=>{c.strokeStyle=col;c.lineWidth=nu===10?2.5:1.6;c.setLineDash(mer?[5,4]:[]);c.beginPath();
+    for(let i=0;i<=60;i++){const h=21.6*i/60,y=py(mtfRead(nu,N,h,mer));i?c.lineTo(px(h),y):c.moveTo(px(h),y);}c.stroke();}));
+  c.setLineDash([]);c.fillStyle='#2a5bd7';c.fillText(en?'10 lp/mm (contrast)':'10 lp/mm（反差）',40,py(.24));c.fillStyle=PAL.accent;c.fillText(en?'30 lp/mm (sharpness)':'30 lp/mm（锐度）',40,py(.14));   // 左下角曲线不经过
+  c.fillStyle=PAL.dim;c.fillText(en?'solid = sagittal, dashed = meridional':'实线 = 弧矢　虚线 = 子午',40,py(.04));
+  $('mrNo').textContent='f/'+N;
+  const f=v=>v.toFixed(2),c30=mtfRead(30,N,0,0),eS=mtfRead(30,N,21.6,0),eM=mtfRead(30,N,21.6,1);
+  $('mtfro').textContent=en?`f/${N}: 30 lp/mm is ${f(c30)} at the center and ${f(eS)} (sagittal) / ${f(eM)} (meridional) in the corner. Illustrative model, not a specific lens.`
+    :`f/${N}：30 lp/mm 中心 ${f(c30)}，角落弧矢 ${f(eS)}、子午 ${f(eM)}。示意模型，不对应某支具体镜头。`;}
+$('mrN').oninput=drawMtfRead;
+drawMtfRead();
 /* 对焦呼吸读数：对焦处像距 v = f·s/(s−f)，视角约按 f/v 缩小 */
 function breathText(){const f=st.f,v=img(f,st.s),en=typeof getLang==='function'&&getLang()==='en',k=((1-f/v)*100).toFixed(1);
   return en?`Focused at ${st.s.toFixed(2)} m: image distance ${v.toFixed(1)} mm, view ${k}% narrower than at infinity`:`对焦 ${st.s.toFixed(2)} m：像距 ${v.toFixed(1)} mm，视角比对无限远窄 ${k}%`;}
