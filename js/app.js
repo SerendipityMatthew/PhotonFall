@@ -104,6 +104,7 @@ function go(i) {
   if ((s.pn || []).includes('snrwrap')) drawSnr();
   if ((s.pn || []).includes('macrowrap')) drawMacro();
   if ((s.pn || []).includes('isowrap')) drawIsoInv();
+  if ((s.pn || []).includes('brandwrap')) { document.querySelectorAll('#brandbtns button').forEach((x, i) => x.textContent = getLang() === 'en' ? BRANDS[i].en : BRANDS[i].zh); drawBrand(); }
   if ((s.pn || []).includes('reflwrap')) drawRefl();
   fxStep(s);
 
